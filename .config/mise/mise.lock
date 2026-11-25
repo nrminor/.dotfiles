@@ -3947,6 +3947,27 @@ checksum = "sha256:38e1b3b4e5e6a5cdb044b5fdb32ea45f18dc78276711796214806f20f7705
 url = "https://github.com/bootandy/dust/releases/download/v1.2.7/dust-v1.2.7-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/bootandy/dust/releases/assets/699455834"
 
+[[tools."github:deterministic-machines/deslop-please"]]
+version = "0.1.4"
+backend = "github:deterministic-machines/deslop-please"
+
+[tools."github:deterministic-machines/deslop-please"."platforms.linux-arm64"]
+checksum = "sha256:d103153dbb6e5417f4ed523f33ccb6dbff96a8e01eb294c115df8f898c8a6c7f"
+checksum_source = "mise-versions"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.4/deslop-please-aarch64-unknown-linux-musl-v0.1.4.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/786037051"
+
+[tools."github:deterministic-machines/deslop-please"."platforms.linux-x64"]
+checksum = "sha256:4d2a26d55db443f652bc9bb1ce1821a18cae16dd6bed5356755a74036e2bf1ca"
+checksum_source = "mise-versions"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.4/deslop-please-x86_64-unknown-linux-musl-v0.1.4.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/786037050"
+
+[tools."github:deterministic-machines/deslop-please"."platforms.macos-arm64"]
+checksum = "sha256:0b118a564dde28d1e705d94f6946458f038ea02120e5a1ac895e23f04c23e0e6"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.4/deslop-please-aarch64-apple-darwin-v0.1.4.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/786037057"
+
 [[tools."github:dmmulroy/jj-starship"]]
 version = "0.7.4"
 backend = "github:dmmulroy/jj-starship"

@@ -18,8 +18,8 @@ in
         "/Applications/Zen.app"
         "/Applications/Superhuman.app"
         "/Applications/Bear.app"
-        "/Applications/Ghostty.app"
-        "/Applications/Rex Beta.app/"
+        # "/Applications/Ghostty.app"
+        "/Applications/Rex.app"
         # "/Applications/Figma.app"
       ];
       wvous-tr-corner = 1;

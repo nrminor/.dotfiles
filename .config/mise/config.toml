@@ -163,6 +163,7 @@ watchexec = "latest"
 "github:bootandy/dust" = "latest"
 rust = { version = "latest", mr_boxington = true }
 mr-boxington = { version = "latest", workflow = "release.yml@refs/heads/main" }
+"github:deterministic-machines/deslop-please" = "latest"
 
 [tasks."cleanup:mise"]
 description = "Preview unused mise versions and stale config records"
