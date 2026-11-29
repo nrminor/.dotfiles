@@ -144,6 +144,7 @@ rclone = "latest"
 release-plz = "latest"
 ripgrep = "latest"
 ripgrep-all = "latest"
+rtk = "latest"
 shfmt = "latest"
 starship = "latest"
 superhtml = "latest"
@@ -209,10 +210,25 @@ ya pkg install --discard
 nu --no-config-file ~/.config/nushell/theme.nu sync yazi
 """
 
+[tasks."pi:packages"]
+description = "Install the packages declared in Pi's managed settings"
+run = """
+nu --no-config-file --commands '
+  let agent_dir = $env.HOME | path join ".pi" "agent"
+  let packages = open ($agent_dir | path join "settings.json") | get packages
+  with-env { PI_CODING_AGENT_DIR: $agent_dir } {
+    for source in $packages {
+      ^pi install $source --no-approve
+    }
+  }
+'
+"""
+
 [tasks.bootstrap]
 description = "Bootstrap mutable user-level state"
 run = [
   'mise -C "$HOME/.dotfiles" run setup',
+  { task = "pi:packages" },
   { task = "yazi:packages" },
   { task = "skills:sync" },
   { task = "rex:bootstrap" },
