@@ -4,7 +4,6 @@ const anthropic_skills = [
   # algorithmic-art
   brand-guidelines
   # canvas-design
-  claude-api
   # doc-coauthoring
   docx
   frontend-design
