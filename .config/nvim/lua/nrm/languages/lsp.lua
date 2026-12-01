@@ -274,7 +274,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 			vim.keymap.set(mode, lhs, rhs, { buffer = event.buf, desc = description, silent = true })
 		end
 
-		map("n", "<D-k>", vim.lsp.buf.hover, "Hover Documentation")
+		map("n", "<leader>lh", vim.lsp.buf.hover, "LSP: [H]over Documentation")
 		map("n", "<leader>ca", vim.lsp.buf.code_action, "LSP: [C]ode [A]ction")
 		map("x", "<leader>ca", vim.lsp.buf.code_action, "LSP: [C]ode [A]ction")
 		map("n", "<leader>rn", vim.lsp.buf.rename, "LSP: [R]ename")

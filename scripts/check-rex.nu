@@ -180,9 +180,9 @@ def main [] {
     assert equal $checked.exit_code 0 $checked.stderr
     let config = $checked.stdout | from json
     assert equal $config.diagnostics []
-    assert equal [$config.bindings $config.removals $config.modes] [50 0 1]
+    assert equal [$config.bindings $config.removals $config.modes] [53 0 1]
     assert equal ($config.actions | get name | sort) [open_btop open_opencode open_pi open_tuicr open_yazi]
-    print "PASS real Rex loads Lua: 50 bindings, no native shortcut overrides, resize mode, five utility actions"
+    print "PASS real Rex loads Lua: 53 bindings, resize mode, five utility actions"
   } else {
     print "SKIP real Rex Lua check: CLI not installed"
   }
