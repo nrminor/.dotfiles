@@ -4840,6 +4840,13 @@ url = "https://github.com/rtk-ai/rtk/releases/download/v1.2.1/rtk-aarch64-apple-
 url_api = "https://api.github.com/repos/rtk-ai/rtk/releases/assets/768714246"
 
 [[tools.rust]]
+version = "nightly-2026-11-30"
+backend = "core:rust"
+
+[tools.rust.options]
+components = "clippy,rust-analyzer,rustfmt"
+
+[[tools.rust]]
 version = "1.100.1"
 backend = "core:rust"
 
