@@ -167,6 +167,7 @@ export alias vscode = ^code
 export alias code = opencode
 export alias oc = opencode
 export alias agent = opencode
+export alias p = pi
 
 # ============================================================================
 # "CUTE STUFF"
