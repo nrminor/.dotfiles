@@ -13,12 +13,13 @@
     "npm:pi-rtk-optimizer@0.9.0"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
-  "lastChangelogVersion": "1.6.0",
+  "lastChangelogVersion": "1.7.0",
   "deviceId": "95acbe0a-c15c-4a5d-adab-ec3dd9518f54",
   "showHardwareCursor": true,
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@heyhuynhgiabuu/pi-pretty@0.10.3\",\"scope\":\"user\"}": "0.10.3",
     "{\"source\":\"npm:pi-subagents@0.90.0\",\"scope\":\"user\"}": "0.90.0",
     "{\"source\":\"npm:pi-rtk-optimizer@0.9.0\",\"scope\":\"user\"}": "0.9.0"
-  }
+  },
+  "hideThinkingBlock": false
 }

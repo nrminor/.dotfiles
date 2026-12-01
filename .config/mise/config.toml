@@ -134,7 +134,7 @@ jujutsu = "latest"
 lazygit = "latest"
 node = "latest"
 neovim = "0.12.6"
-"npm:@earendil-works/pi-coding-agent" = "1.6.0"
+"npm:@earendil-works/pi-coding-agent" = "1.7.0"
 nub = { version = "latest" }
 "npm:@opencode/cli" = { version = "2", allow_builds = ["@opencode/cli"] }
 "npm:@opencode/browse" = { version = "0.1.5", allow_low_downloads = "true" }
@@ -165,6 +165,7 @@ watchexec = "latest"
 rust = { version = "latest", mr_boxington = true }
 mr-boxington = { version = "latest", workflow = "release.yml@refs/heads/main" }
 "github:deterministic-machines/deslop-please" = "latest"
+"packslip:github.com/jdx/usage" = "latest"
 
 [tasks."cleanup:mise"]
 description = "Preview unused mise versions and stale config records"

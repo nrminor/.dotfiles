@@ -43,14 +43,14 @@ def "mise ensure usage spec" [] {
   $spec_file
 }
 
-def mise_completer [spans: list<string>] {
+def mise_completer [place: record] {
   if (which usage | is-empty) {
     return []
   }
 
   let spec_file = (mise ensure usage spec)
 
-  ^usage complete-word -f $spec_file --shell nu -- ...$spans
+  ^usage complete-word -f $spec_file --shell nu -- ...$place.command
   | lines
   | each {|line|
     let parts = ($line | split row "\t")
