@@ -4296,25 +4296,25 @@ url = "https://github.com/bootandy/dust/releases/download/v1.2.8/dust-v1.2.8-aar
 url_api = "https://api.github.com/repos/bootandy/dust/releases/assets/791128132"
 
 [[tools."github:deterministic-machines/deslop-please"]]
-version = "0.1.6"
+version = "0.2.0"
 backend = "github:deterministic-machines/deslop-please"
 
 [tools."github:deterministic-machines/deslop-please"."platforms.linux-arm64"]
-checksum = "sha256:dba3ba5e34b6f309441108353e5ea50160899c946a8db249bdaaf2ba761e0e65"
+checksum = "sha256:f53e7c4233e2b785d884ea876ee79a29236f0e95abc13d0d1dca91a190150362"
 checksum_source = "mise-versions"
-url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.6/deslop-please-aarch64-unknown-linux-musl-v0.1.6.tar.gz"
-url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/793506562"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.2.0/deslop-please-aarch64-unknown-linux-musl-v0.2.0.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/806387700"
 
 [tools."github:deterministic-machines/deslop-please"."platforms.linux-x64"]
-checksum = "sha256:64a6b59c249188c2b2d69e0eb9e1298afe8f7321bdf9313640ea54e1f423a236"
+checksum = "sha256:af80470b3d7cccb7218e066f8d505d72492d00fc1736c5843955badbeef2ac0d"
 checksum_source = "mise-versions"
-url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.6/deslop-please-x86_64-unknown-linux-musl-v0.1.6.tar.gz"
-url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/793506559"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.2.0/deslop-please-x86_64-unknown-linux-musl-v0.2.0.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/806387699"
 
 [tools."github:deterministic-machines/deslop-please"."platforms.macos-arm64"]
-checksum = "sha256:89edf592c791059a00441b29676dff734e0ff94ba0e7b355b72e6208641096ae"
-url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.1.6/deslop-please-aarch64-apple-darwin-v0.1.6.tar.gz"
-url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/793506565"
+checksum = "sha256:dfac4b54303f24a4133c0022a7cb4e11b2fc851cb10ed99294d3c27b44d951a8"
+url = "https://github.com/deterministic-machines/deslop-please/releases/download/v0.2.0/deslop-please-aarch64-apple-darwin-v0.2.0.tar.gz"
+url_api = "https://api.github.com/repos/deterministic-machines/deslop-please/releases/assets/806387696"
 
 [[tools."github:dmmulroy/jj-starship"]]
 version = "0.7.4"
@@ -4643,25 +4643,25 @@ version = "4.10.0"
 backend = "npm:vscode-langservers-extracted"
 
 [[tools.nub]]
-version = "0.11.1"
+version = "0.11.3"
 backend = "github:nubjs/nub"
 
 [tools.nub."platforms.linux-arm64"]
-checksum = "sha256:9a27560a48d3cc8eed07e6aaae8506e16271727f31ea5d810c77db613da2ceaf"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.1/nub-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/752722398"
+checksum = "sha256:92b38a35840e24367ddd535ad880a50e9f080307173bc3692d44d97030ffd6fd"
+url = "https://github.com/nubjs/nub/releases/download/v0.11.3/nub-linux-arm64.tar.gz"
+url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/801759220"
 provenance = "github-attestations"
 
 [tools.nub."platforms.linux-x64"]
-checksum = "sha256:312dcb5b4da9f274bc3ae8e2a8a6eb5ab2302176083dacd6bf3d819d72011567"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.1/nub-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/752722160"
+checksum = "sha256:3430879ce61091d9a017df1f6e24596a7d3539756039e6b2154364380c526fb8"
+url = "https://github.com/nubjs/nub/releases/download/v0.11.3/nub-linux-x64.tar.gz"
+url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/801758858"
 provenance = "github-attestations"
 
 [tools.nub."platforms.macos-arm64"]
-checksum = "sha256:14ecb987300fdc4ad8e9cd8db59c9fea4d31973922b0a920507887bfe1f570cb"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.1/nub-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/752721881"
+checksum = "sha256:fa1c0abe75b250bda4a48abb280fba61b0b14f6ef8887dc43c8b3ed9597554ba"
+url = "https://github.com/nubjs/nub/releases/download/v0.11.3/nub-darwin-arm64.tar.gz"
+url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/801758440"
 provenance = "github-attestations"
 
 [[tools.nub]]
