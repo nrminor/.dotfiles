@@ -1,6 +1,7 @@
 {
   "defaultProvider": "openai",
   "defaultModel": "gpt-6.2-sol",
+  "defaultTools": ["+codemode"],
   "quietStartup": true,
   "warnings": {
     "anthropicExtraUsage": false
