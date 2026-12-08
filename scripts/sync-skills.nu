@@ -105,15 +105,21 @@ const nrminor_skills = [
   back-of-envelope
   code-sketches
   codebase-searcher
+  codify
   conceptual-pca
   effect-ts
   jj
   jj-preemptive-conflict-resolution
   local-ci
   logging
+  naive-agent-test
   performance-design
+  pr-score
+  reflect
+  reorient
   self-doubt
   speak-in-code
+  whole-game-sketch
 ]
 
 def install-skills [source: string agent: string skills: list<string>] {
