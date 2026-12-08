@@ -63,7 +63,7 @@ local shell = os.getenv("HOME") .. "/.local/bin/nu-login"
 for _, entry in ipairs({
   { "btop", "cmd+b>alt+b", 0.8 },
   { "yazi", "cmd+b>alt+y", 0.8 },
-  { "tuicr", "cmd+b>cmd+r", 0.9 },
+  { "tuicr", "cmd+b>cmd+r", 0.9, "tuicr -w" },
   { "opencode", "cmd+b>alt+o" },
   { "pi", "cmd+b>alt+p" },
 }) do
@@ -77,7 +77,7 @@ for _, entry in ipairs({
         options = {
           cwd = focused_cwd(ctx),
           shell = "none",
-          command = { shell, "--interactive", "-c", program },
+          command = { shell, "--interactive", "-c", entry[4] or program },
         },
       })
       if size then

@@ -14,7 +14,7 @@ def check-shortcuts [] {
   for shortcut in [
     {key: cmd-alt-b, name: Btop, program: btop}
     {key: cmd-alt-y, name: Yazi, program: yazi}
-    {key: cmd-alt-r, name: Tuicr, program: tuicr}
+    {key: cmd-alt-r, name: Tuicr, program: "tuicr -w"}
     {key: cmd-alt-o, name: OpenCode, program: opencode}
     {key: cmd-alt-p, name: Pi, program: pi}
   ] {

@@ -78,7 +78,7 @@
       "command": "tab.new",
       "args": {
         "name": "Tuicr",
-        "argv": ["nu-login", "--interactive", "--execute", "tuicr"]
+        "argv": ["nu-login", "--interactive", "--execute", "tuicr -w"]
       }
     },
     "cmd-alt-o": {

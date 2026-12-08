@@ -138,7 +138,7 @@ height = "80%"
 [[keys.command]]
 key = "prefix+cmd+r"
 type = "popup"
-command = "tuicr"
+command = "tuicr -w"
 width = "90%"
 height = "90%"
 
