@@ -174,15 +174,20 @@ esac
 def main [] {
   let source = open --raw ($root | path join .config/rex/init.lua)
   assert (not ($source =~ 'rex\.bind\("(shift\+enter|cmd\+\[|cmd\+\])"')) "Keep Shift+Enter and pane cycling native"
+  assert ($source | str contains 'rex.bind("cmd+b>cmd+o", "open_scrollback_in_nvim")')
+  assert ($source | str contains 'rex.bind("cmd+o", "open_scrollback_in_nvim")')
   let cli = $env.HOME | path join .local/bin/rex
   if ($cli | path exists) {
     let checked = ^$cli --autostart=false config check ($root | path join .config/rex/init.lua) --json | complete
     assert equal $checked.exit_code 0 $checked.stderr
     let config = $checked.stdout | from json
     assert equal $config.diagnostics []
-    assert equal [$config.bindings $config.removals $config.modes] [53 0 1]
-    assert equal ($config.actions | get name | sort) [open_btop open_opencode open_pi open_tuicr open_yazi]
-    print "PASS real Rex loads Lua: 53 bindings, resize mode, five utility actions"
+    assert equal [$config.bindings $config.removals $config.modes] [56 0 1]
+    assert equal ($config.actions | get name | sort) [open_btop open_opencode open_pi open_scrollback_in_nvim open_tuicr open_yazi]
+    let scrollback = $config.actions | where name == "open_scrollback_in_nvim" | first
+    assert equal $scrollback.args.properties {unwrap: {type: boolean}}
+    assert ($scrollback.args.required? | default [] | is-empty)
+    print "PASS real Rex loads Lua: 56 bindings, resize mode, six utility actions"
   } else {
     print "SKIP real Rex Lua check: CLI not installed"
   }
