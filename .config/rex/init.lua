@@ -93,6 +93,15 @@ for _, entry in ipairs({
 end
 
 local scrollback_viewer = [=[
+vim.opt.termguicolors = true
+vim.bo.undolevels = -1
+local ok, err = pcall(function()
+  require("nrm.rex_scrollback").highlight(vim.api.nvim_get_current_buf())
+end)
+if not ok then
+  io.stderr:write("Rex scrollback: " .. tostring(err) .. "\n")
+  vim.cmd("cquit")
+end
 vim.cmd("setlocal buftype=nofile bufhidden=wipe nomodifiable readonly signcolumn=no nonumber norelativenumber")
 vim.keymap.set("n", "q", "<Cmd>qa!<CR>", { buffer = true })
 vim.keymap.set("x", "<CR>", '"+y<Cmd>qa!<CR>', { buffer = true })
@@ -115,12 +124,12 @@ trap 'exit 143' TERM
 trap 'exit 129' HUP
 
 session=$1 block=$2 unwrap=$3 viewer=$4
-set -- -s "$session" -b "$block" --trim
+set -- -s "$session" -b "$block" --trim --format=vt
 if [ "$unwrap" = true ]; then
   set -- "$@" --unwrap
 fi
 rex capture "$@" > "$snapshot" || fail "capture failed"
-nvim -u NONE -n -i NONE --cmd 'set nomodeline' -c "lua $viewer" -- "$snapshot" || fail "Neovim exited with an error"
+nvim -u NONE -n -i NONE --cmd 'set nomodeline fileformats=unix' -c "lua $viewer" -- "$snapshot" || fail "Neovim exited with an error"
 '# rex-scrollback $env.REX_SCROLLBACK_SESSION $env.REX_SCROLLBACK_BLOCK $env.REX_SCROLLBACK_UNWRAP $env.REX_SCROLLBACK_VIEWER
 ]=]
 

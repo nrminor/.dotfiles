@@ -191,6 +191,11 @@ def main [] {
   } else {
     print "SKIP real Rex Lua check: CLI not installed"
   }
+  if (which nvim | is-not-empty) {
+    ^nvim --headless -u NONE -n -i NONE -l ($root | path join scripts/check-rex-scrollback.lua) $root
+  } else {
+    print "SKIP Rex scrollback highlight check: Neovim not installed"
+  }
   let work = mktemp -d
   try {
     exercise $work
