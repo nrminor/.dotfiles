@@ -1,7 +1,7 @@
 ---
 description: Tasteful and intuitive codebase designer with user- and developer-experience front-of-mind
 mode: all
-model: openai/gpt-6.1-sol#high
+model: openai/gpt-6.2-sol#high
 permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: shell, resource: "*", effect: deny }

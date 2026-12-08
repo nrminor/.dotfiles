@@ -1,7 +1,7 @@
 ---
 description: Exceptionally thorough test designer and executor across Rust, Python, and Node ecosystems
 mode: all
-model: openai/gpt-6.1-sol
+model: openai/gpt-6.2-sol
 permissions:
   - { action: edit, resource: "*", effect: allow }
   - { action: shell, resource: "*", effect: ask }

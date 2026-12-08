@@ -1,7 +1,7 @@
 ---
 description: Agent for economically generating alternative solutions as code sketches with a minimum of commentary
 mode: all
-model: openai/gpt-6-astra
+model: openai/gpt-6.3-astra
 permissions:
   - { action: "*", resource: "*", effect: deny }
   - { action: read, resource: "*", effect: allow }

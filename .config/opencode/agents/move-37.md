@@ -1,7 +1,7 @@
 ---
 description: finds shortest-path solutions in high-dimensional problem space
 mode: all
-model: openai/gpt-6-astra#xhigh
+model: openai/gpt-6.3-astra#xhigh
 permissions:
   - { action: edit, resource: "*", effect: allow }
   - { action: shell, resource: "*", effect: ask }

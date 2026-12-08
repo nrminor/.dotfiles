@@ -1,7 +1,7 @@
 ---
 description: Throws caution to the wind and innovates
 mode: all
-model: openai/gpt-6-astra
+model: openai/gpt-6.3-astra
 permissions:
   - { action: edit, resource: "*", effect: deny }
   - { action: shell, resource: "*", effect: ask }

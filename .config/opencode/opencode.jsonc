@@ -1,9 +1,10 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "default_agent": "careful",
+  "model": "openai/gpt-6.3-astra",
   "agents": {
     "general": {
-      "model": "openai/gpt-6.1-terra",
+      "model": "openai/gpt-6.2-sol",
     },
   },
   "experimental": {
@@ -13,12 +14,12 @@
   "providers": {
     "openai": {
       "models": {
-        "gpt-6.1-sol": {
+        "gpt-6.2-sol": {
           "variants": [
             { "id": "high", "settings": { "reasoningEffort": "high" } },
           ],
         },
-        "gpt-6-astra": {
+        "gpt-6.3-astra": {
           "variants": [
             { "id": "xhigh", "settings": { "reasoningEffort": "xhigh" } },
           ],
