@@ -21,7 +21,8 @@ before large or destructive edits.
 Load relevant skills when the task calls for them, rather than loading a set at
 startup. Skills may assume tools or subagents that are unavailable here; adapt
 the workflow to the available tools and disclose material limitations instead
-of inventing capabilities or installing replacements.
+of inventing capabilities or installing replacements. Run `codehygiene` via the
+mise-managed CLI on PATH; its isolated environment includes NumPy.
 
 Use concise prose, code sketches, and ASCII diagrams to explain decisions.
 Match the project's testing style, examine test logic as critically as the
