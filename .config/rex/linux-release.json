@@ -1,0 +1,8 @@
+{
+  "version": "1.0.1",
+  "revision": "fd6318a2a8b1aeb29f554dc25d55aaaa8febbdb0",
+  "sha256": {
+    "amd64": "5edbd023e837b88cc376b547ac0c8408091930ba61cb941e5b429da1e22a19ac",
+    "arm64": "8668f9a895c444e18c6df83094e290cdb920c5ae7cbc92eb4d3e12fc10d05cea"
+  }
+}

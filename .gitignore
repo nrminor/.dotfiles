@@ -62,6 +62,7 @@ giti# Ignore everything by default
 # Rex server configuration and Mac preference inputs
 !/.config/rex
 !/.config/rex/init.lua
+!/.config/rex/linux-release.json
 !/.config/rex/preferences.json
 !/.config/rex/sdk-source.json
 !/.config/rex/Catppuccin Macchiato

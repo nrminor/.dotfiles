@@ -17,3 +17,8 @@ if [[ $- == *i* ]]; then
   unset _mise_parent_shell
 fi
 ''', comment = "#" }
+
+[tasks."rex:server:enable"]
+description = "Enable the personal Rex systemd socket and request lingering across logouts"
+depends = ["rex:bootstrap"]
+run = '"$HOME/.local/bin/rex" server install'

@@ -71,11 +71,19 @@ def main [] {
   print "Use mise run rex:bootstrap, rex:setup, or rex:check."
 }
 
-# Bootstrap never opens the app, changes permissions, or restarts the server.
+# Server activation is opt-in, even on hosts with systemd.
 def "main bootstrap" [] {
-  if $nu.os-info.name != "macos" { return }
-  ^sh (path self install-rex.sh)
-  print "Rex installed. Open Rex Beta, enable Remote Control, then run mise run rex:setup."
+  const scripts = path self .
+  match $nu.os-info.name {
+    macos => {
+      ^sh ($scripts | path join install-rex.sh)
+      print "Rex installed. Open Rex Beta, enable Remote Control, then run mise run rex:setup."
+    }
+    linux => {
+      ^$nu.current-exe --no-config-file ($scripts | path join install-rex-linux.nu)
+    }
+    _ => {}
+  }
 }
 
 def "main setup" [--dry-run] {

@@ -237,7 +237,7 @@ run = [
 ]
 
 [tasks."rex:bootstrap"]
-description = "Install Rex on macOS and report the interactive setup step"
+description = "Install the Rex Mac app or pinned Linux binary without starting a server"
 run = "nu --no-config-file ~/.dotfiles/scripts/rex.nu bootstrap"
 
 [tasks."herdr:desktop:bootstrap"]

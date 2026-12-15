@@ -162,12 +162,115 @@ esac
     mkdir ($home | path join "Applications/Rex Beta.app")
     "" | save --force ($work | path join calls)
     for attempt in 1..2 {
-      let kept = ^sh ($root | path join scripts/install-rex.sh) | complete
+      let kept = ^$nu.current-exe --no-config-file ($root | path join scripts/rex.nu) bootstrap | complete
       assert equal $kept.exit_code 0 $kept.stderr
       assert ($kept.stdout | str contains "Keeping installed application")
     }
     assert (calls $work | all {|line| $line == "uname -s" })
     print "PASS missing install download failure is safe; existing app bootstrap is repeat-safe"
+  }
+}
+
+def exercise-linux [work: path] {
+  let bin = $work | path join bin
+  let home = $work | path join home
+  let cli = $home | path join .local/bin/rex
+  let installer = $work | path join scripts/install-rex-linux.nu
+  let release = $work | path join .config/rex/linux-release.json
+  mkdir $bin $home ($installer | path dirname) ($release | path dirname)
+  cp ($root | path join scripts/install-rex-linux.nu) $installer
+
+  let mock = '#!/bin/sh
+set -eu
+case "${0##*/}" in
+  uname) echo "${REX_TEST_ARCH:-x86_64}" ;;
+  getconf) echo "${REX_TEST_LIBC:-glibc 2.36}" ;;
+  curl)
+    echo "$*" >> "$REX_WORK/downloads"
+    if [ -f "$REX_WORK/offline" ]; then exit 73; fi
+    if [ -f "$REX_WORK/race" ]; then echo "concurrent install" > "$HOME/.local/bin/rex"; fi
+    while [ "$1" != --output ]; do shift; done
+    cp "$REX_WORK/test.tar.gz" "$2" ;;
+  rex)
+    [ "$*" = "--autostart=false version --json" ] || exit 90
+    echo "{\"rex_version\":\"1.2.3\",\"commit\":\"0123456789abcdef0123456789abcdef01234567\"}" ;;
+esac
+'
+  for name in [uname getconf curl rex] {
+    $mock | save ($bin | path join $name)
+    ^chmod +x ($bin | path join $name)
+  }
+  let archive = $work | path join test.tar.gz
+  ^tar -czf $archive -C $bin rex
+  let pin = {
+    version: "1.2.3", revision: "0123456789abcdef0123456789abcdef01234567",
+    sha256: {amd64: (open --raw $archive | hash sha256)}
+  }
+  $pin | to json | save $release
+  with-env {
+    HOME: $home, XDG_STATE_HOME: ($work | path join state),
+    REX_WORK: $work, PATH: ([$bin] | append $env.PATH)
+  } {
+    let install = {|| ^$nu.current-exe --no-config-file $installer | complete }
+    for libc in ["musl" "glibc 2.17"] {
+      let incompatible = with-env {REX_TEST_LIBC: $libc} $install
+      assert ($incompatible.exit_code != 0) $"Accepted ($libc)"
+      assert ($incompatible.stderr | str contains "glibc 2.26")
+    }
+    mkdir ($cli | path dirname)
+    "other installer" | save $cli
+    let refused = do $install
+    assert ($refused.exit_code != 0)
+    assert ($refused.stderr | str contains "unmanaged") $refused.stderr
+    assert equal (open --raw $cli) "other installer"
+    assert (not ($work | path join downloads | path exists))
+    rm $cli
+    print "PASS Linux bootstrap preserves unmanaged executables without downloading"
+
+    let race = $work | path join race
+    "" | save $race
+    let conflict = do $install
+    assert ($conflict.exit_code != 0) "Overwrote a concurrent install"
+    assert equal (open --raw $cli | str trim) "concurrent install"
+    rm $cli $race ($work | path join downloads)
+
+    for attempt in 1..2 {
+      let result = do $install
+      assert equal $result.exit_code 0 $result.stderr
+      assert equal (open --raw $cli) $mock
+    }
+    let downloads = open --raw ($work | path join downloads) | lines
+    assert equal ($downloads | length) 1
+    assert ($downloads.0 | str contains $"/stable/($pin.revision)/rex-linux-amd64.tar.gz")
+    print "PASS Linux bootstrap installs only the pinned Rex binary and reuses it offline"
+
+    ^chmod -x $cli
+    let broken = do $install
+    assert ($broken.exit_code != 0) "Accepted a non-executable Rex"
+    ^chmod +x $cli
+
+    let wrong = $pin | update sha256.amd64 ("0" | fill --width 64 --character 0)
+    $wrong | to json | save --force $release
+    let failed = do $install
+    assert ($failed.exit_code != 0)
+    assert ($failed.stderr | str contains "checksum mismatch") $failed.stderr
+    "" | save ($work | path join offline)
+    let offline = do $install
+    assert ($offline.exit_code != 0)
+    assert equal (open --raw $cli) $mock
+    assert equal (glob ($home | path join .local/bin/.rex-install.*)) []
+    print "PASS checksum and download failures preserve the installed Rex binary and clean staging"
+
+    rm ($work | path join offline)
+    let arm = $mock + "\n# ARM64 fixture\n"
+    $arm | save --force ($bin | path join rex)
+    ^tar -czf $archive -C $bin rex
+    $pin | insert sha256.arm64 (open --raw $archive | hash sha256) | to json | save --force $release
+    let upgraded = with-env {REX_TEST_ARCH: aarch64} $install
+    assert equal $upgraded.exit_code 0 $upgraded.stderr
+    assert equal (open --raw $cli) $arm
+    assert (open --raw ($work | path join downloads) | lines | last | str contains "rex-linux-arm64.tar.gz")
+    print "PASS ARM64 selection and replacement of a previously managed binary"
   }
 }
 
@@ -198,7 +301,8 @@ def main [] {
   }
   let work = mktemp -d
   try {
-    exercise $work
+    exercise-linux ($work | path join linux)
+    if $nu.os-info.name == "macos" { exercise $work }
   } catch {|error|
     rm --recursive --force $work
     error make $error
