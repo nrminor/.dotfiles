@@ -2,7 +2,8 @@ def --env get-env [name] { $env | get $name }
 def --env set-env [name value] { load-env {$name: $value} }
 def --env unset-env [name] { hide-env $name }
 
-let carapace_completer = {|spans|
+let carapace_completer = {|place|
+  let spans = $place.command
   load-env {
     CARAPACE_SHELL_BUILTINS: (help commands | where category != "" | get name | each { split row " " | first } | uniq | str join "\n")
     CARAPACE_SHELL_FUNCTIONS: (help commands | where category == "" | get name | each { split row " " | first } | uniq | str join "\n")

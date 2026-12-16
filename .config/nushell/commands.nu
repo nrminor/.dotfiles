@@ -745,8 +745,8 @@ export def "jj tush" [] { jj tug; jj git push }
 # Local directories are shown first (as relative paths), followed by zoxide
 # frecency results (as absolute paths). Duplicates are filtered out.
 # Used internally by the z command below.
-def "nu-complete zoxide path" [context: string] {
-  let parts = $context | split row " " | skip 1
+def "nu-complete zoxide path" [place: record] {
+  let parts = $place.command | skip 1
   let query = ($parts | str join " ")
 
   # Get local directories, filtered by query if present
