@@ -1,15 +1,12 @@
 local specs = require("nrm.pack.specs")
 local parsers = require("nrm.pack.parsers")
 
-local maintenance_kinds = { install = true, update = true }
-
-local function activate(change)
-	if not change.active then
-		vim.cmd.packadd(change.spec.name)
+local function ensure_fff(update)
+	local binary = require("fff.download").get_binary_path()
+	if not update and vim.fn.filereadable(binary) == 1 then
+		return
 	end
-end
 
-local function build_fff_with_ripgrep()
 	-- TEMPORARY FFF WORKAROUND — REMOVE THIS AS SOON AS UPSTREAM CAN SCAN
 	-- HIDDEN FILES IN PURE JUJUTSU WORKSPACES WITH ITS ZLOB RELEASE BINARY.
 	--
@@ -24,7 +21,8 @@ local function build_fff_with_ripgrep()
 		error("FFF's temporary ripgrep build requires cargo in PATH")
 	end
 
-	local binary = require("fff.download").get_binary_path()
+	vim.api.nvim_echo({ { "Building FFF with Cargo; this may take several minutes…" } }, true, {})
+	vim.cmd.redraw()
 	local plugin_root = vim.fn.fnamemodify(binary, ":h:h:h")
 	local result = vim.system({
 		"cargo",
@@ -38,8 +36,37 @@ local function build_fff_with_ripgrep()
 		"fff-nvim",
 	}, { cwd = plugin_root, text = true }):wait(600000)
 
-	if result.code ~= 0 then
-		error("Failed to compile FFF with its ripgrep backend:\n" .. (result.stderr or "unknown error"))
+	if result.code ~= 0 or vim.fn.filereadable(binary) == 0 then
+		error("Cargo failed to produce " .. binary .. ":\n" .. (result.stderr or "unknown error"))
+	end
+end
+
+local function ensure_parsers(update)
+	local config = require("nvim-treesitter.config")
+	local parser_dir = config.get_install_dir("parser")
+	local query_dir = config.get_install_dir("queries")
+	local missing = vim.tbl_filter(function(lang)
+		return vim.fn.filereadable(vim.fs.joinpath(parser_dir, lang .. ".so")) == 0
+			or vim.fn.isdirectory(vim.fs.joinpath(query_dir, lang)) == 0
+	end, parsers.languages)
+
+	local treesitter = require("nvim-treesitter")
+	-- The installer considers queries alone an installation. Force only incomplete pairs.
+	if #missing > 0 and not treesitter.install(missing, { force = true }):wait(300000) then
+		error("Tree-sitter repair failed for: " .. table.concat(missing, ", "))
+	end
+	if update and not treesitter.update(parsers.languages):wait(300000) then
+		error("Tree-sitter parser update failed")
+	end
+end
+
+local function maintain(repair, update)
+	local ok, err = pcall(repair, update)
+	if not ok then
+		-- A failed build must not prevent the theme and other plugins from loading.
+		vim.schedule(function()
+			vim.notify(tostring(err), vim.log.levels.ERROR)
+		end)
 	end
 end
 
@@ -50,27 +77,22 @@ vim.api.nvim_create_autocmd("User", {
 })
 
 vim.api.nvim_create_autocmd("PackChanged", {
-	desc = "Maintain native Neovim plugin artifacts",
+	desc = "Rebuild native artifacts on plugin updates",
 	callback = function(event)
 		local change = event.data
-		if not maintenance_kinds[change.kind] then
+		if change.kind ~= "update" then
 			return
 		end
-
 		if change.spec.name == "fff" then
-			activate(change)
-			build_fff_with_ripgrep()
+			maintain(ensure_fff, true)
 		elseif change.spec.name == "nvim-treesitter" then
-			activate(change)
-			local treesitter = require("nvim-treesitter")
-			if treesitter.install(parsers.languages):wait(300000) ~= true then
-				error("Tree-sitter parser installation failed")
-			end
-			if change.kind == "update" and treesitter.update(parsers.languages):wait(300000) ~= true then
-				error("Tree-sitter parser update failed")
-			end
+			maintain(ensure_parsers, true)
 		end
 	end,
 })
 
 vim.pack.add(specs, { confirm = false, load = false })
+
+-- Check after installation too: interrupted builds do not emit another install event.
+maintain(ensure_fff, false)
+maintain(ensure_parsers, false)
