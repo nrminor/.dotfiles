@@ -11,6 +11,13 @@
 # -------------------------------------------------------------------------------------
 # Only initialize these for interactive shells
 
+# Server-created Rex panes start the account login shell, not the Mac GUI command.
+if [[ -o login && -o interactive && ${TERM_PROGRAM:-} == rex && ${MISE_SHELL:-} != nu ]]; then
+	if [[ -x "$HOME/.local/bin/nu-login" ]]; then
+		exec "$HOME/.local/bin/nu-login"
+	fi
+fi
+
 # for the work before the work
 if [[ ! -x "$HOME/.local/bin/mise" ]]; then
 	return
