@@ -18,6 +18,7 @@ edit-args = ["diff", "$left", "$right"]
 tug = ["bookmark", "move", "--from", "heads(::@- & bookmarks())", "--to", "@-"]
 bm = ["bookmark"]
 gf = ["git", "fetch"]
+pull = ["git", "fetch"]
 gp = ["git", "push"]
 # Show your entire connected stack
 stack = ["log", "-r", "stack()"]
