@@ -8,9 +8,9 @@ min_version = "2026.10.22"
 "brew:llvm" = "latest"
 "brew:libiconv" = "latest"
 "brew:opam" = "latest"
+"brew:tailscale" = "latest"
 
 # macOS applications managed from Homebrew cask metadata
-"brew-cask:tailscale-app" = "latest"
 "brew-cask:docker-desktop" = "latest"
 "brew-cask:ghostty" = "latest"
 "brew-cask:zen" = "latest"
