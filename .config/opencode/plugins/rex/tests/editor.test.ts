@@ -37,18 +37,30 @@ function fixture() {
     },
   } as unknown as Plugin.Context
 
-  const target = { blockId: Option.some(blockId), sessionId: Option.some(sessionId) }
-  const block = { blockId, windowId: Option.some(windowId), hostId: Option.some("local") }
+  const target = { blockId: Option.some(blockId), sessionId: Option.some(sessionId), windowId: Option.some(windowId) }
+  const block = { blockId, hostId: Option.some("local") }
   const sdk = {
     ids: rexIds,
     targets: { resolve: () => Effect.succeed({ results: [{ status: "resolved", target: Option.some(target) }] }) },
     server: { status: () => Effect.succeed({ hostId: Option.some("local") }) },
-    sessions: { listBlocks: () => Effect.succeed({ blocks: [block] }) },
+    sessions: { view: () => Effect.succeed({ windows: [{
+      windowId, zoomedBlockId: Option.none(),
+      layers: [{ blocks: [block], layout: Option.some({
+        blockId: Option.none(), split: Option.some({
+          before: { blockId: Option.none(), split: Option.none() },
+          after: { blockId: Option.some(blockId), rect: [0.6, 0, 0.4, 1] },
+        }),
+      }) }],
+    }] }) },
     layers: {
       create: (input: { sessionId: string; windowId: string; layout: RexTerminalLayoutNode }) => {
         assert.equal(input.sessionId, sessionId)
         assert.equal(input.windowId, windowId)
         assert.equal(input.layout.options?.login, false)
+        assert.deepEqual(input.layout.options.size, { columns: 126, rows: 54 })
+        const args = input.layout.options.command!.join(" ")
+        assert.doesNotMatch(args, /\b(spell|startinsert)\b/)
+        assert.match(args, /\bnospell\b/)
         state.file = input.layout.options.command!.at(-1)!
         return Effect.succeed({ blockIds: ["block:editor"], layerId: "layer:editor" })
       },
@@ -57,7 +69,7 @@ function fixture() {
         state.closed = true
       }),
     },
-    terminals: { waitForExit: (input: unknown): Effect.Effect<{ exitCode: number }, string> => Effect.sync(() => {
+    terminals: { size: () => Effect.succeed({ columns: 84, rows: 77 }), waitForExit: (input: unknown): Effect.Effect<{ exitCode: number }, string> => Effect.sync(() => {
       assert.deepEqual(input, { sessionId, blockId: "block:editor" })
       assert.equal(statSync(dirname(state.file)).mode & 0o077, 0)
       assert.equal(readFileSync(state.file, "utf8"), "original\nsecond line\n")
