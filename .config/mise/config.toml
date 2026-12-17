@@ -219,6 +219,8 @@ nu --no-config-file --commands '
   let packages = open ($agent_dir | path join "settings.json") | get packages
   with-env { PI_CODING_AGENT_DIR: $agent_dir } {
     for source in $packages {
+      # Local packages load in place; pi install rewrites their paths relative to the agent directory.
+      if ($source | str starts-with "~/") { continue }
       ^pi install $source --no-approve
     }
   }
