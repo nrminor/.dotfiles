@@ -4,6 +4,7 @@ min_version = "2026.10.22"
 # Homebrew formulae managed by mise during the staged migration from nix-darwin.
 "brew:mas" = "latest"
 "brew:gcc" = "latest"
+"brew:git" = "latest"
 "brew:lld" = "latest"
 "brew:llvm" = "latest"
 "brew:libiconv" = "latest"
