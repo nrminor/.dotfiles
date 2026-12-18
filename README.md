@@ -39,6 +39,12 @@ applies dotfiles, installs declared tools, prepares this checkout, and finally
 synchronizes globally managed agent skills. `mise run setup` can repeat the
 checkout preparation as needed without rerunning machine bootstrap.
 
+Git and Docker Desktop can write to `~/.gitconfig` and `~/.zprofile`. Bootstrap
+keeps these as local files that load the shared defaults. On existing machines,
+run `mise run dots:entrypoints` to migrate the old symlinks. It backs up their
+contents beside each file and leaves unrelated symlinks alone. Keep machine-only
+settings in the local files, after the shared configuration.
+
 Install Nix separately to establish the macOS system layer and enable flakes:
 
 ```bash

@@ -8,7 +8,7 @@
 [init]
 	defaultBranch = main
 [safe]
-	directory = /Users/nickminor/Documents/bioinformatics
+	directory = ~/Documents/bioinformatics
 [http]
 	postBuffer = 157286400
 [core]
