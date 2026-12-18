@@ -339,10 +339,11 @@ vim.api.nvim_create_autocmd("VimEnter", {
 		if vim.fn.argc() ~= 1 or vim.fn.isdirectory(vim.fn.argv(0)) == 0 then
 			return
 		end
-		if vim.bo.filetype == "netrw" then
-			vim.cmd.enew()
+		local directory = vim.fn.fnamemodify(vim.fn.argv(0), ":p")
+		vim.cmd.cd(directory)
+		if vim.fn.isdirectory(vim.api.nvim_buf_get_name(0)) == 1 then
+			vim.api.nvim_buf_delete(0, {})
 		end
-		vim.cmd.cd(vim.fn.fnamemodify(vim.fn.argv(0), ":p"))
 		vim.schedule(function()
 			require("fff").find_files()
 		end)
