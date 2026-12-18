@@ -278,7 +278,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		map("n", "<leader>ca", vim.lsp.buf.code_action, "LSP: [C]ode [A]ction")
 		map("x", "<leader>ca", vim.lsp.buf.code_action, "LSP: [C]ode [A]ction")
 		map("n", "<leader>rn", vim.lsp.buf.rename, "LSP: [R]ename")
-		map("n", "<leader>k", vim.lsp.buf.signature_help, "LSP: [S]ignature [H]elp")
+		map("n", "<leader>k", vim.lsp.buf.hover, "LSP: [H]over Documentation")
 		map("i", "<C-k>", vim.lsp.buf.signature_help, "LSP: [S]ignature [H]elp")
 		map("n", "gd", vim.lsp.buf.definition, "LSP: [G]oto [D]efinition")
 		map("n", "gD", vim.lsp.buf.declaration, "LSP: [G]oto [D]eclaration")
