@@ -22,11 +22,11 @@ export def sysupdate [
 
   if $dry_run {
     print "Building system (dry run)..."
-    ^darwin-rebuild build --flake $"($flake_dir)#starter"
+    ^darwin-rebuild build --impure --flake $"($flake_dir)#starter"
     print "[ok] Build succeeded (no changes applied)"
   } else {
     print "Rebuilding system..."
-    ^sudo darwin-rebuild switch --flake $"($flake_dir)#starter"
+    ^sudo darwin-rebuild switch --impure --flake $"($flake_dir)#starter"
     print "[ok] System updated and rebuilt"
   }
 }
@@ -141,7 +141,7 @@ export def syscheck [
     print ""
     print "[flake validation]"
     print "  running nix flake check..."
-    let check_result = (do { ^nix flake check $flake_dir } | complete)
+    let check_result = (do { ^nix flake check --impure $flake_dir } | complete)
     if $check_result.exit_code == 0 {
       print "  [ok] flake check passed"
     } else {

@@ -3,4 +3,4 @@
 #MISE alias="b"
 
 let flake = $env.MISE_PROJECT_ROOT | path join ".config" "nix"
-^sudo darwin-rebuild switch --flake $"($flake)#starter"
+^sudo darwin-rebuild switch --impure --flake $"($flake)#starter"

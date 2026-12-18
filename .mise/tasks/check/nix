@@ -7,4 +7,4 @@ let flake = $root | path join ".config" "nix"
 ^prek run nixfmt-check --all-files --hook-stage manual
 ^statix check $root
 cd $flake
-^nix flake check
+^nix flake check --impure

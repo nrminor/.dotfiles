@@ -48,11 +48,13 @@ printf 'experimental-features = nix-command flakes\n' >> ~/.config/nix/nix.conf
 ```
 
 Restart the terminal, or load the Nix daemon profile in the current shell, and
-apply the initial nix-darwin configuration:
+apply the initial nix-darwin configuration. The starter flake needs `--impure`
+to read the invoking account from `SUDO_USER` or `USER`. Run it from your
+normal account, not a root shell:
 
 ```bash
 source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
-nix run nix-darwin -- switch --flake ~/.dotfiles/.config/nix#starter
+sudo nix run nix-darwin -- switch --impure --flake "$HOME/.dotfiles/.config/nix#starter"
 ```
 
 ## Work with the system day to day

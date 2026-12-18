@@ -14,11 +14,15 @@
       ...
     }:
     let
+      # Activation runs under sudo; builds normally run as the login user.
+      sudoUser = builtins.getEnv "SUDO_USER";
+      login = if sudoUser != "" then sudoUser else builtins.getEnv "USER";
+
       # Helper function to create a darwin system configuration
       mkDarwin =
         {
           system ? "aarch64-darwin",
-          username ? "nickminor",
+          username,
         }:
         nix-darwin.lib.darwinSystem {
           inherit system;
@@ -36,7 +40,13 @@
     {
       # macOS configurations
       darwinConfigurations = {
-        "starter" = mkDarwin { };
+        "starter" = mkDarwin {
+          username =
+            if login == "" || login == "root" then
+              throw "Run darwin-rebuild with --impure from a non-root account (sudo is supported)"
+            else
+              login;
+        };
       };
     };
 }
