@@ -10,6 +10,10 @@ prek = "0.5.5"
 [env]
 _.path = "node_modules/.bin"
 
+[tasks."check:entrypoints"]
+description = "Test Git and Zsh bootstrap in a disposable home"
+run = "nu --no-config-file scripts/check-entrypoints.nu"
+
 [tasks."tools:install"]
 description = "Install project tools declared in mise.toml"
 run = "mise install"
