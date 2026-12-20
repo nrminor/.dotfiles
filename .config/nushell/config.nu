@@ -87,7 +87,28 @@ overlay use plugins.nu as plugins
 
 # INTERACTIVE SHELL INITIALIZATION
 # -------------------------------------------------------------------------------------
-# Display system info on startup
-print ""
-fastfetch
-print ""
+# Track every shell so closing the first tab doesn't reset the greeting.
+def is-first-terminal-session [] {
+  let terminal = ($env.TERM_PROGRAM? | default 'unknown' | encode hex)
+  let sessions = ($nu.cache-dir | path join 'fastfetch' $terminal)
+  mkdir $sessions
+  let marker = ($sessions | path join ($nu.pid | into string))
+  if ($marker | path exists) { return false }
+  touch $marker
+
+  # Register before checking so simultaneous tabs can agree on the oldest shell.
+  let markers = (ls $sessions | sort-by modified name | get name)
+  let pids = ($markers | path basename | str join ',')
+  let live = (^ps -p $pids -o pid=,ucomm= | lines | parse -r '(?<pid>\d+)\s+nu\s*$' | get pid)
+  let active = ($markers | where {|file| ($file | path basename) in $live })
+  for stale in ($markers | where {|file| $file not-in $active }) {
+    rm -f $stale
+  }
+  ($active | first) == $marker
+}
+
+if $nu.is-interactive and (is-first-terminal-session) {
+  print ""
+  fastfetch
+  print ""
+}
