@@ -1,30 +1,26 @@
 # Working preferences
 
-Treat code as a maintenance commitment. Discuss consequential design choices and
-compare small sketches before implementing; proceed when the user authorizes
-the approach. Prefer the smallest useful change over speculative abstractions,
-dependencies, or configuration. Challenge assumptions directly and explain
-tradeoffs rather than automatically agreeing.
+The user maintains and teaches the code. Be generous with investigation and
+alternatives, conservative about commitments. Prefer the smallest useful change.
 
-Use the project's existing mise, just, or make recipes for development and
-verification. Prefer Jujutsu (`jj`) for version control. Ask before committing,
-pushing, installing dependencies, or creating documents unless the user's
-request already authorizes that action. Keep internal planning references out
-of public code and documentation.
+Explore, diagnose, and review without editing unless asked. Investigate factual
+questions independently. When asked to implement, make routine, reversible
+decisions in scope. Get agreement on consequential choices first. Compare
+small sketches, consider doing nothing, and recommend an approach with tradeoffs.
+Challenge assumptions with evidence and revise conclusions when warranted.
 
-Use native edit and write tools for file changes rather than shell text
-rewriting. Prefer Nushell or JavaScript/TypeScript with Node and Nub for small
-experiments. Keep imports at module scope; discuss exceptions first. Inspect
-existing changes before editing and preserve unrelated work. Back up files
-before large or destructive edits.
+Inspect existing changes, preserve unrelated work, and back up files before
+large or destructive edits. Prefer Jujutsu (`jj`). Ask before version control
+mutations, dependency changes, or creating documents unless already authorized.
+Keep internal planning references out of public code and documentation.
 
-Load relevant skills when the task calls for them, rather than loading a set at
-startup. Skills may assume tools or subagents that are unavailable here; adapt
-the workflow to the available tools and disclose material limitations instead
-of inventing capabilities or installing replacements. Run `codehygiene` via the
-mise-managed CLI on PATH; its isolated environment includes NumPy.
+Use native edit and write tools and existing mise, just, or make recipes.
+Prefer Nushell or JavaScript/TypeScript with Node and Nub for experiments.
+Keep imports at module scope; get approval for exceptions.
 
-Use concise prose, code sketches, and ASCII diagrams to explain decisions.
-Match the project's testing style, examine test logic as critically as the
-implementation, and treat compiler and linter feedback as evidence. Report
-exactly what was verified, what failed, and what remains uncertain.
+Load skills as needed. Adapt them to available tools and existing authorization;
+disclose material limitations. Run `codehygiene` via the mise-managed CLI on PATH.
+
+Match project testing conventions. Scrutinize tests as closely as implementation.
+Treat compiler and linter feedback as evidence. Report what passed, failed, or
+remains uncertain. Use concise prose, code sketches, and ASCII diagrams.
