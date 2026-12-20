@@ -285,19 +285,20 @@ def main [] {
     assert equal $checked.exit_code 0 $checked.stderr
     let config = $checked.stdout | from json
     assert equal $config.diagnostics []
-    assert equal [$config.bindings $config.removals $config.modes] [56 0 1]
-    assert equal ($config.actions | get name | sort) [open_btop open_opencode open_pi open_scrollback_in_nvim open_tuicr open_yazi]
+    assert equal [$config.bindings $config.removals $config.modes] [68 0 2]
+    assert equal ($config.actions | get name | sort) [move_pane open_btop open_opencode open_pi open_scrollback_in_nvim open_tuicr open_yazi resize_pane]
     let scrollback = $config.actions | where name == "open_scrollback_in_nvim" | first
     assert equal $scrollback.args.properties {unwrap: {type: boolean}}
     assert ($scrollback.args.required? | default [] | is-empty)
-    print "PASS real Rex loads Lua: 56 bindings, resize mode, six utility actions"
+    print "PASS real Rex loads Lua: 68 bindings, move and resize modes, eight actions"
   } else {
     print "SKIP real Rex Lua check: CLI not installed"
   }
   if (which nvim | is-not-empty) {
+    ^nvim --headless -u NONE -n -i NONE -l ($root | path join scripts/check-rex-panes.lua) $root
     ^nvim --headless -u NONE -n -i NONE -l ($root | path join scripts/check-rex-scrollback.lua) $root
   } else {
-    print "SKIP Rex scrollback highlight check: Neovim not installed"
+    print "SKIP Rex pane and scrollback checks: Neovim not installed"
   }
   let work = mktemp -d
   try {

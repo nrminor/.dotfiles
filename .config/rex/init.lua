@@ -1,15 +1,82 @@
+local function active_window()
+  local view = assert(rex.session.view({}))
+  for _, window in ipairs(view.windows or {}) do
+    if window.window_id == view.active_window_id then return window end
+  end
+  error("No active window", 0)
+end
+
+local function focused_block(ctx)
+  return ctx.block_id or assert(active_window().focused_block_id, "No focused terminal")
+end
+
+local function focused_layer(ctx)
+  local window = active_window()
+  local id = ctx.block_id or window.focused_block_id
+  for _, layer in ipairs(window.layers) do
+    for _, block in ipairs(layer.blocks) do
+      if block.block_id == id then return layer end
+    end
+  end
+  error("No focused pane", 0)
+end
+
+-- Resize from the bottom-right corner, keeping the top-left fixed.
+local function adjust_bounds(bounds, mode, direction, step)
+  local axes = { left = 1, right = 1, up = 2, down = 2 }
+  local axis = assert(axes[direction], "Expected left, right, up or down")
+  local position, size = bounds[axis], bounds[axis + 2]
+  local delta = (direction == "left" or direction == "up") and -step or step
+  if mode == "resize" then
+    local minimum = math.min(size, 0.1)
+    bounds[axis + 2] = math.max(minimum, math.min(1 - position, size + delta))
+  else
+    bounds[axis] = math.max(0, math.min(position + delta, 1 - size))
+  end
+  return bounds
+end
+
+local function pane_mode(mode, key, title)
+  local action = mode .. "_pane"
+  local schema = { direction = "string" }
+  if mode == "resize" then schema.amount = "number?" end
+  rex.action({
+    name = action,
+    title = title,
+    repeats = true,
+    args = schema,
+    run = function(ctx, args)
+      local layer = focused_layer(ctx)
+      if layer.kind == "tiled" then
+        rex.client.queue("pane." .. mode, args)
+        return
+      end
+      local step = (args.amount or 5) / 100
+      return assert(rex.session.resize_layer({
+        layer_id = layer.layer_id,
+        bounds = adjust_bounds(layer.bounds, mode, args.direction, step),
+      }))
+    end,
+  })
+  rex.mode(mode, { exclusive = true })
+  rex.bind("cmd+b>" .. key, "client.mode.enter", { name = mode })
+  rex.bind(mode .. "/esc", "client.mode.exit")
+  rex.bind(mode .. "/enter", "client.mode.exit")
+end
+
 -- Keep Rex's native shortcuts, with Herdr-style navigation on Cmd+B.
+pane_mode("move", "m", "Move Focused Pane")
+pane_mode("resize", "r", "Resize Focused Pane")
 for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) do
   rex.bind("cmd+b>" .. key, "pane.focus", { direction = direction })
-  rex.bind("cmd+b>shift+" .. key, "pane.move", { direction = direction })
-  rex.bind("resize/" .. key, "pane.resize", { direction = direction, amount = 5 })
-  rex.bind("resize/shift+" .. key, "pane.resize", { direction = direction, amount = 15 })
+  rex.bind("cmd+b>shift+" .. key, "move_pane", { direction = direction })
+  rex.bind("move/" .. key, "move_pane", { direction = direction })
+  rex.bind("resize/" .. key, "resize_pane", { direction = direction, amount = 5 })
+  rex.bind("resize/" .. direction, "resize_pane", { direction = direction, amount = 5 })
+  rex.bind("resize/shift+" .. key, "resize_pane", { direction = direction, amount = 15 })
 end
-rex.mode("resize", { exclusive = true })
-rex.bind("cmd+b>r", "client.mode.enter", { name = "resize" })
+rex.bind("resize/r", "client.mode.exit")
 rex.bind("resize/=", "pane.balance")
-rex.bind("resize/esc", "client.mode.exit")
-rex.bind("resize/enter", "client.mode.exit")
 rex.bind("cmd+b>v", "pane.split", { direction = "right" })
 rex.bind("cmd+b>-", "pane.split", { direction = "down" })
 rex.bind("cmd+b>z", "pane.zoom")
@@ -32,19 +99,6 @@ rex.bind("cmd+b>s", "client.settings")
 rex.bind("cmd+b>shift+r", "client.config.reload")
 for i = 1, 9 do
   rex.bind("cmd+b>" .. i, "client.tab.goto", { index = i })
-end
-
-local function focused_block(ctx)
-  if ctx.block_id then
-    return ctx.block_id
-  end
-  local view = assert(rex.session.view({}))
-  for _, window in ipairs(view.windows or {}) do
-    if window.window_id == view.active_window_id then
-      return assert(window.focused_block_id, "No focused terminal")
-    end
-  end
-  error("No focused terminal", 0)
 end
 
 local function focused_cwd(ctx)
