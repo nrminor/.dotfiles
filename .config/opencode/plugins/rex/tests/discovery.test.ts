@@ -39,7 +39,7 @@ test("configuration loads the packaged plugin and discovers tools without a Rex 
       const tools = yield* ctx.tool.list()
       const names = tools.filter((tool) => tool.id.startsWith("rex_")).map((tool) => tool.id)
       for (const name of [
-        "rex_search", "rex_blocks_splitBeside", "rex_clients_reply",
+        "rex_review", "rex_search", "rex_blocks_splitBeside", "rex_clients_reply",
         ...resourceDefinitions.map((definition) => `rex_${definition.name}`),
         ...requestDefinitions.map((definition) => `rex_${definition.name}`),
       ]) assert.ok(names.includes(name), `${name} is discoverable through the real plugin loader`)

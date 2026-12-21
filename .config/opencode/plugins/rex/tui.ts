@@ -1,6 +1,7 @@
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
+import { openReview, Review } from "../../../../scripts/rex-review.ts"
 import type { Plugin } from "@opencode/plugin/tui"
-import { Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Scope } from "effect"
+import { Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Schema, Scope } from "effect"
 import { rexSdkLayerFromOptions } from "rex-sdk"
 import { editDraft } from "./draft.ts"
 
@@ -42,6 +43,52 @@ export function promptEdit(ctx: Plugin.Context, block: string) {
   })
 }
 
+// Match a local prompt submission, not merely an open session: iOS shares the server.
+export function listenForReviews(ctx: Plugin.Context, block: string, scope: Scope.Scope, launch = openReview) {
+  const runReview = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(scope)))
+  let submission: { text: string; route: string; at: number } | undefined
+  let origin: string | undefined
+  function remember(key: { name: string; shift?: boolean }) {
+    if (key.name !== "return" || key.shift) return
+    const text = ctx.renderer.currentFocusedEditor?.plainText.trim()
+    submission = text ? { text, route: promptLocation(ctx), at: Date.now() } : undefined
+  }
+  ctx.renderer.keyInput.prependListener("keypress", remember)
+  const offPrompt = ctx.data.on("session.inbox.enqueued", ({ data }) => {
+    if (data.item.type !== "user") return
+    if (origin === data.sessionID) origin = undefined
+    if (!submission || Date.now() - submission.at > 10000) return
+    if (submission.route !== "home" && submission.route !== data.sessionID) return
+    if (submission.text !== data.item.payload.text.trim()) return
+    origin = data.sessionID
+    submission = undefined
+  })
+  const offTool = ctx.data.on("session.tool.success", ({ data, location }) => {
+    const request = data.metadata?.rexReview
+    const sessionID = data.sessionID
+    if (typeof request !== "string" || origin !== sessionID || promptLocation(ctx) !== sessionID) return
+    const session = ctx.data.session.get(sessionID)
+    if (!session || session.parentID) return
+    origin = undefined
+    const cwd = location?.directory ?? ctx.location?.directory ?? ctx.data.location.default().directory
+    const program = Schema.decodeUnknownEffect(Schema.fromJsonString(Review))(request).pipe(
+      Effect.flatMap(input => launch(input, block, cwd)),
+      Effect.tap(text => text
+        ? Effect.tryPromise(() => ctx.client.session.prompt({ sessionID, text, delivery: "queue" }))
+        : Effect.void),
+      Effect.catch(error => Effect.sync(() => {
+        ctx.ui.toast.show({ message: `Rex review: ${error}`, variant: "error" })
+      })),
+    )
+    runReview(program, { onlyIfMissing: true })
+  })
+  return () => {
+    ctx.renderer.keyInput.removeListener("keypress", remember)
+    offPrompt()
+    offTool()
+  }
+}
+
 export default {
   id: "dotfiles.rex-editor",
   setup(ctx) {
@@ -73,6 +120,10 @@ export default {
         },
       }],
     }))
-    return () => Effect.runPromise(Scope.close(scope, Exit.void))
+    const stopReviews = listenForReviews(ctx, block, scope)
+    return () => {
+      stopReviews()
+      return Effect.runPromise(Scope.close(scope, Exit.void))
+    }
   },
 } satisfies Plugin.Definition
