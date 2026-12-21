@@ -55,7 +55,7 @@ local ok, err = pcall(function()
 
   local key = "cmd+b>cmd+r"
   for _, args in ipairs({ { from = "A" }, { to = "B" }, { revisions = " " },
-      { revisions = "A", from = "A", to = "B" } }) do
+      { pr = "42", revisions = "A" }, { handoff = "../wrong" }, { revisions = "A", from = "A", to = "B" } }) do
     assert(not pcall(launch, key, args) and not options, vim.inspect(args))
   end
 
@@ -68,6 +68,13 @@ local ok, err = pcall(function()
   local revisions = [[description("a b; $x") | @-]]
   assert(launch(key, { revisions = revisions, cwd = "/tmp/project root" }) == "-r\n" .. revisions .. "\n")
   assert(options.cwd == "/tmp/project root")
+
+  assert(launch(key, { pr = "org/repo#42" }) == "pr\norg/repo#42\n")
+  local token = string.rep("a", 32)
+  local dir = host .. "/.local/state/dotfiles/reviews/" .. token
+  vim.fn.mkdir(dir, "p")
+  assert(launch(key, { pr = "42", handoff = token }) == "")
+  assert(vim.deep_equal(vim.fn.readfile(dir .. "/export"), { "--stdout", "pr", "42" }))
 
   local jj = host .. "/.local/bin/jj"
   vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, jj)

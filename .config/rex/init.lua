@@ -115,29 +115,50 @@ end
 local nu_login = 'exec "$HOME/.local/bin/nu-login" --interactive -c "$1"'
 
 -- Keep revision expressions out of both shell and Nushell source.
-local review_args = { revisions = "string?", from = "string?", to = "string?", cwd = "string?" }
+local review_args = {
+  revisions = "string?", from = "string?", to = "string?", pr = "string?",
+  cwd = "string?", handoff = "string?",
+}
 local review_delta = [=[
 let diff = (^jj diff --git --color never --from $env.REX_REVIEW_FROM --to $env.REX_REVIEW_TO | complete)
 if $diff.exit_code != 0 { error make {msg: $diff.stderr} }
 if ($diff.stdout | is-empty) { error make {msg: "No changes to review"} }
-$diff.stdout | tuicr --stdin
-]=]
+$diff.stdout | ]=]
 
 local function review_command(args)
   for key, value in pairs(args) do
     assert(value:match("%S"), key .. " must not be blank")
   end
-  if args.revisions then
+  local env = { "/usr/bin/env" }
+  local prefix, target = "", "-w"
+  if args.pr then
+    assert(not (args.from or args.to or args.revisions), "Use pr alone")
+    table.insert(env, "REX_REVIEW_PR=" .. args.pr)
+    target = "pr $env.REX_REVIEW_PR"
+  elseif args.revisions then
     assert(not (args.from or args.to), "Use revisions or from/to, not both")
-    return { "/usr/bin/env", "REX_REVIEW_REVISIONS=" .. args.revisions,
-      "/bin/sh", "-c", nu_login, "rex-review", "tuicr -r $env.REX_REVIEW_REVISIONS" }
-  end
-  if args.from or args.to then
+    table.insert(env, "REX_REVIEW_REVISIONS=" .. args.revisions)
+    target = "-r $env.REX_REVIEW_REVISIONS"
+  elseif args.from or args.to then
     assert(args.from and args.to, "A review delta needs both from and to")
-    return { "/usr/bin/env", "REX_REVIEW_FROM=" .. args.from, "REX_REVIEW_TO=" .. args.to,
-      "/bin/sh", "-c", nu_login, "rex-review", review_delta }
+    table.insert(env, "REX_REVIEW_FROM=" .. args.from)
+    table.insert(env, "REX_REVIEW_TO=" .. args.to)
+    prefix, target = review_delta, "--stdin"
   end
-  return { "/bin/sh", "-c", nu_login, "rex-utility", "tuicr -w" }
+
+  local program = prefix .. "tuicr " .. target
+  if args.handoff then
+    -- Only an attached TUI creates this private directory. Never accept an output path.
+    assert(#args.handoff == 32 and args.handoff:match("^%x+$"), "Invalid handoff ID")
+    table.insert(env, "REX_HANDOFF=" .. args.handoff)
+    program = "let dir = ($env.HOME | path join .local state dotfiles reviews $env.REX_HANDOFF); "
+      .. prefix .. "tuicr --stdout " .. target
+      .. " o> ($dir | path join export) e> ($dir | path join markers)"
+  end
+  for _, value in ipairs({ "/bin/sh", "-c", nu_login, "rex-review", program }) do
+    table.insert(env, value)
+  end
+  return env
 end
 
 -- A floating utility is a new Rex layer, not a toggle of an existing popup.
