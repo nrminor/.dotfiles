@@ -111,9 +111,10 @@ local function focused_cwd(ctx)
   return cwd
 end
 
--- Local-server actions use the same Nushell startup as ordinary terminals.
+-- Resolve HOME on the terminal host, not the machine loading this config.
+local nu_login = 'exec "$HOME/.local/bin/nu-login" --interactive -c "$1"'
+
 -- A floating utility is a new Rex layer, not a toggle of an existing popup.
-local shell = os.getenv("HOME") .. "/.local/bin/nu-login"
 for _, entry in ipairs({
   { "btop", "cmd+b>alt+b", 0.8 },
   { "yazi", "cmd+b>alt+y", 0.8 },
@@ -131,7 +132,7 @@ for _, entry in ipairs({
         options = {
           cwd = focused_cwd(ctx),
           shell = "none",
-          command = { shell, "--interactive", "-c", entry[4] or program },
+          command = { "/bin/sh", "-c", nu_login, "rex-utility", entry[4] or program },
         },
       })
       if size then
@@ -212,7 +213,7 @@ rex.action({
             "REX_SCROLLBACK_BLOCK=" .. block_id,
             "REX_SCROLLBACK_UNWRAP=" .. tostring(unwrap),
             "REX_SCROLLBACK_VIEWER=" .. scrollback_viewer,
-            shell, "--interactive", "-c", scrollback_command,
+            "/bin/sh", "-c", nu_login, "rex-viewer", scrollback_command,
           },
         },
       }),

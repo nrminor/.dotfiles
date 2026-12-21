@@ -22,7 +22,39 @@ rex = {
     end,
   },
 }
+local home = vim.env.HOME
+vim.env.HOME = "/nonexistent/rex-client"
 dofile(arg[1] .. "/.config/rex/init.lua")
+vim.env.HOME = home
+
+-- The terminal host can have a different home from the config loader.
+local host = vim.fn.tempname() .. " remote home"
+local launcher = host .. "/.local/bin/nu-login"
+vim.fn.mkdir(vim.fs.dirname(launcher), "p")
+vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, launcher)
+vim.fn.setfperm(launcher, "rwx------")
+local command
+rex.block = { call = function() return { foreground = { cwd = host } } end }
+rex.layout = { block = function(spec) return spec end }
+rex.session.new_layer = function(layer)
+  command = layer.layout.options.command
+  return {}
+end
+local ctx = { block_id = "first", session_id = "test" }
+local function launch(key)
+  command = nil
+  actions[bindings[key].name].run(ctx)
+  local result = vim.system(command, { env = { HOME = host } }):wait()
+  assert(result.code == 0, result.stderr)
+  return result.stdout
+end
+local ok, err = pcall(function()
+  assert(launch("cmd+b>cmd+r") == "--interactive\n-c\ntuicr -w\n")
+  assert(vim.startswith(launch("cmd+o"), "--interactive\n-c\n^/bin/sh -c "))
+end)
+vim.fn.delete(host, "rf")
+assert(ok, err)
+print("PASS Rex tuicr and scrollback use the terminal host's launcher and preserve arguments")
 
 for key, mode in pairs({ m = "move", r = "resize" }) do
   local entry = bindings["cmd+b>" .. key]
