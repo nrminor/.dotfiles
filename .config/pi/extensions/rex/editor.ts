@@ -1,6 +1,8 @@
 import { CustomEditor, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Scope } from "effect";
 import { rexSdkLayerFromOptions } from "rex-sdk";
+import { Type } from "typebox";
+import { openReview, reviewDescription } from "../../../../scripts/rex-review.ts";
 import { editDraft } from "./draft.ts";
 
 // Loaded separately from the agent tools: editing never uses an agent-selected target.
@@ -12,14 +14,39 @@ export default function rexEditor(pi: ExtensionAPI) {
     server, client: { kind: "agent", name: "pi-rex-editor" }, connectTimeout: "2 seconds",
   }).pipe(Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))));
 
+  type RunReview = (program: Effect.Effect<void>, options: { onlyIfMissing: true }) => void;
+  let runReview: RunReview | undefined;
+  const optional = Type.Optional(Type.String());
+  pi.registerTool({
+    name: "rex_review", label: "Review in Rex", description: reviewDescription,
+    parameters: Type.Object({ revisions: optional, from: optional, to: optional, pr: optional, mode: optional }),
+    async execute(_id, input, _signal, _update, ctx) {
+      if (ctx.mode !== "tui" || !runReview) throw Error("Review requires the Pi terminal UI");
+      const origin = ctx.sessionManager.getSessionId();
+      const program = openReview(input, block, ctx.cwd).pipe(
+        Effect.tap(message => Effect.sync(() => {
+          if (message && ctx.sessionManager.getSessionId() === origin) {
+            pi.sendUserMessage(message, { deliverAs: "followUp" });
+          }
+        })),
+        Effect.catch(error => Effect.sync(() => ctx.ui.notify(String(error), "error"))),
+        Effect.asVoid,
+      );
+      runReview(program, { onlyIfMissing: true });
+      return { content: [{ type: "text", text: "Review requested. Finish the turn; feedback returns separately." }], details: {} };
+    },
+  });
+
   let session: Scope.Closeable | undefined;
   pi.on("session_shutdown", () => {
+    runReview = undefined;
     // Pi awaits this hook so the layer and private draft are gone before shutdown.
     if (session) return Effect.runPromise(Scope.close(session, Exit.void));
   });
   pi.on("session_start", (_, ctx) => {
     if (ctx.mode !== "tui") return;
     session = Effect.runSync(Scope.make());
+    runReview = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(session)));
     const run = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(session)));
     const previous = ctx.ui.getEditorComponent();
 
