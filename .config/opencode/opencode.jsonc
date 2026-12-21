@@ -1,6 +1,6 @@
 {
   "$schema": "https://opencode.ai/config.json",
-  "default_agent": "careful",
+  "default_agent": "default",
   "model": "openai/gpt-6.3-astra",
   "agents": {
     "general": {

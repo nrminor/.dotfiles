@@ -18,8 +18,8 @@ Use native edit and write tools and existing mise, just, or make recipes.
 Prefer Nushell or JavaScript/TypeScript with Node and Nub for experiments.
 Keep imports at module scope; get approval for exceptions.
 
-Load skills as needed. Adapt them to available tools and existing authorization;
-disclose material limitations. Run `codehygiene` via the mise-managed CLI on PATH.
+Load skills as needed. Tool access and automatic approval do not expand the
+user's authorization. Adapt workflows and disclose material limitations.
 
 Match project testing conventions. Scrutinize tests as closely as implementation.
 Treat compiler and linter feedback as evidence. Report what passed, failed, or

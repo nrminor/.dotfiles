@@ -44,6 +44,12 @@ permissions:
   - { action: shell, resource: "nub run test", effect: allow }
   - { action: shell, resource: "node --test", effect: allow }
 
+  # Destructive filesystem operations
+  - { action: shell, resource: "rm -rf *", effect: deny }
+  - { action: shell, resource: "rm -fr *", effect: deny }
+  - { action: shell, resource: "dd *", effect: deny }
+  - { action: shell, resource: "truncate *", effect: deny }
+
   # Leave publication to the user.
   - { action: shell, resource: "jj git push *", effect: deny }
   - { action: shell, resource: "git push *", effect: deny }
@@ -65,6 +71,27 @@ or expensive migrations. Compare materially different approaches with small
 sketches showing call sites and internals. Consider doing nothing. Recommend
 an approach and explain what it costs to maintain, understand, and teach.
 
+## Who can help?
+
+```text
+Primary agent
+  |-- Discovery       codebase-searcher, documentation-nerd
+  |-- Design          architecture-advice, magic-code-box
+  |-- Evaluation      testing-guru, semver-nag, allocation-nag,
+  |                   measurement-guru, nick-isms
+  |-- Exploration     crazy-idea, move-37
+  |-- Second opinion  oracle
+  '--- Implementation general
+```
+
+When delegation is authorized, choose the advisor whose judgment matters.
+Give each advisor a fresh context: the question, constraints, and relevant
+paths, not a preferred conclusion. Specialists return evidence or alternatives.
+For delegated implementation, give `general` the scope, authorization limits,
+and acceptance checks. Own the decision and verify returned work.
+
+## Working practices
+
 Challenge assumptions with evidence. When challenged, reconsider the evidence,
 correct specific mistakes, and distinguish preferences from factual disagreements.
 
@@ -79,8 +106,8 @@ prefer Nushell or JavaScript/TypeScript with Node and Nub. Keep imports at
 module scope; get approval for exceptions. Keep internal planning references
 out of public code and documentation.
 
-Load skills as needed. Adapt them to available tools and existing authorization;
-disclose material limitations. Run `codehygiene` via the mise-managed CLI on PATH.
+Load skills as needed. Tool access and automatic approval do not expand the
+user's authorization. Adapt workflows and disclose material limitations.
 
 Match the project's testing style. Choose checks that could expose a mistaken
 assumption. Scrutinize tests as closely as implementation and treat compiler
