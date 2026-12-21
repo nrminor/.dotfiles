@@ -33,24 +33,47 @@ local launcher = host .. "/.local/bin/nu-login"
 vim.fn.mkdir(vim.fs.dirname(launcher), "p")
 vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, launcher)
 vim.fn.setfperm(launcher, "rwx------")
-local command
+local options
 rex.block = { call = function() return { foreground = { cwd = host } } end }
 rex.layout = { block = function(spec) return spec end }
 rex.session.new_layer = function(layer)
-  command = layer.layout.options.command
+  options = layer.layout.options
   return {}
 end
 local ctx = { block_id = "first", session_id = "test" }
-local function launch(key)
-  command = nil
-  actions[bindings[key].name].run(ctx)
-  local result = vim.system(command, { env = { HOME = host } }):wait()
+local function launch(key, args)
+  options = nil
+  actions[bindings[key].name].run(ctx, args)
+  local result = vim.system(options.command, { env = { HOME = host } }):wait()
   assert(result.code == 0, result.stderr)
   return result.stdout
 end
 local ok, err = pcall(function()
   assert(launch("cmd+b>cmd+r") == "--interactive\n-c\ntuicr -w\n")
+  assert(options.cwd == host)
   assert(vim.startswith(launch("cmd+o"), "--interactive\n-c\n^/bin/sh -c "))
+
+  local key = "cmd+b>cmd+r"
+  for _, args in ipairs({ { from = "A" }, { to = "B" }, { revisions = " " },
+      { revisions = "A", from = "A", to = "B" } }) do
+    assert(not pcall(launch, key, args) and not options, vim.inspect(args))
+  end
+
+  -- Execute the real Nu snippets with a recording tuicr instead of opening a TUI.
+  vim.fn.writefile({ "#!/bin/sh", [[test "$1" = --interactive || exit 1]],
+    [[shift; export PATH="$HOME/.local/bin:$PATH"; exec nu -n "$@"]] }, launcher)
+  local recorder = host .. "/.local/bin/tuicr"
+  vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]], [[if [ "$1" = --stdin ]; then cat; fi]] }, recorder)
+  vim.fn.setfperm(recorder, "rwx------")
+  local revisions = [[description("a b; $x") | @-]]
+  assert(launch(key, { revisions = revisions, cwd = "/tmp/project root" }) == "-r\n" .. revisions .. "\n")
+  assert(options.cwd == "/tmp/project root")
+
+  local jj = host .. "/.local/bin/jj"
+  vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, jj)
+  vim.fn.setfperm(jj, "rwx------")
+  assert(launch(key, { from = "old id", to = "new id" }) ==
+    "--stdin\ndiff\n--git\n--color\nnever\n--from\nold id\n--to\nnew id\n")
 end)
 vim.fn.delete(host, "rf")
 assert(ok, err)

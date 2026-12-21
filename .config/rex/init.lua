@@ -114,11 +114,37 @@ end
 -- Resolve HOME on the terminal host, not the machine loading this config.
 local nu_login = 'exec "$HOME/.local/bin/nu-login" --interactive -c "$1"'
 
+-- Keep revision expressions out of both shell and Nushell source.
+local review_args = { revisions = "string?", from = "string?", to = "string?", cwd = "string?" }
+local review_delta = [=[
+let diff = (^jj diff --git --color never --from $env.REX_REVIEW_FROM --to $env.REX_REVIEW_TO | complete)
+if $diff.exit_code != 0 { error make {msg: $diff.stderr} }
+if ($diff.stdout | is-empty) { error make {msg: "No changes to review"} }
+$diff.stdout | tuicr --stdin
+]=]
+
+local function review_command(args)
+  for key, value in pairs(args) do
+    assert(value:match("%S"), key .. " must not be blank")
+  end
+  if args.revisions then
+    assert(not (args.from or args.to), "Use revisions or from/to, not both")
+    return { "/usr/bin/env", "REX_REVIEW_REVISIONS=" .. args.revisions,
+      "/bin/sh", "-c", nu_login, "rex-review", "tuicr -r $env.REX_REVIEW_REVISIONS" }
+  end
+  if args.from or args.to then
+    assert(args.from and args.to, "A review delta needs both from and to")
+    return { "/usr/bin/env", "REX_REVIEW_FROM=" .. args.from, "REX_REVIEW_TO=" .. args.to,
+      "/bin/sh", "-c", nu_login, "rex-review", review_delta }
+  end
+  return { "/bin/sh", "-c", nu_login, "rex-utility", "tuicr -w" }
+end
+
 -- A floating utility is a new Rex layer, not a toggle of an existing popup.
 for _, entry in ipairs({
   { "btop", "cmd+b>alt+b", 0.8 },
   { "yazi", "cmd+b>alt+y", 0.8 },
-  { "tuicr", "cmd+b>cmd+r", 0.9, "tuicr -w" },
+  { "tuicr", "cmd+b>cmd+r", 0.9 },
   { "opencode", "cmd+b>alt+o" },
   { "pi", "cmd+b>alt+p" },
 }) do
@@ -126,13 +152,20 @@ for _, entry in ipairs({
   rex.action({
     name = "open_" .. program,
     title = "Open " .. program,
-    run = function(ctx)
+    args = program == "tuicr" and review_args or nil,
+    run = function(ctx, args)
+      local command = { "/bin/sh", "-c", nu_login, "rex-utility", program }
+      local cwd
+      if program == "tuicr" then
+        command = review_command(args or {})
+        cwd = args and args.cwd
+      end
       local layout = rex.layout.block({
         flavor = "com.superlogical.terminal.shell",
         options = {
-          cwd = focused_cwd(ctx),
+          cwd = cwd or focused_cwd(ctx),
           shell = "none",
-          command = { "/bin/sh", "-c", nu_login, "rex-utility", entry[4] or program },
+          command = command,
         },
       })
       if size then
