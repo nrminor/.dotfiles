@@ -25,6 +25,11 @@ giti# Ignore everything by default
 !/.mise/tasks
 !/.mise/tasks/**
 
+# Personal agent skills
+!/skills
+!/skills/review-in-rex
+!/skills/review-in-rex/SKILL.md
+
 # Validation scripts
 !/scripts
 !/scripts/*.js
