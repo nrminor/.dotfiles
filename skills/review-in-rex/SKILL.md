@@ -1,30 +1,29 @@
 ---
 name: review-in-rex
-description: Open a diff for human review in a floating Rex pane when the user requests tuicr, an interactive Rex review, or a review handoff at completion.
+description: Prepare a scoped tuicr handoff before substantive implementation, open it after verification, or review a requested GitHub PR. Handle returned comments in the originating conversation.
 ---
 
 # Review in Rex
 
-Present the requested diff, not an automated critique or score. Open a pane only on explicit request or a standing instruction for this session. A Rex environment alone isn't consent. When delegated, return the scope to the primary agent instead of opening a pane.
+Only the primary agent requests a review. Do it once after checking nontrivial changes unless the user declines. Skip empty diffs, trivial edits, intermediate steps, and feedback turns. For read-only work, open a pane only when the user requests an interactive review. Never infer the human's location from server environment variables.
 
-## Select the work
+## Choose a faithful diff
 
-Use the actual repository root and verify the intended diff before launching. For a requested handoff at completion, note immutable baseline IDs before editing or rewriting history. After verification and curation, re-resolve the resulting IDs.
+Before editing, capture the immutable baseline and note existing changes. After verification and any authorized curation, check the resulting diff and call `rex_review` with one target in the originating checkout:
 
-- New commit or contiguous linear stack: use a single revision or `first::last`. Check the range with `jj log` and confirm it includes only the intended changes. Tuicr displays a cumulative diff, not a filtered union.
-- Rewritten work: prefer the delta between the pre-task and final commit IDs. Check `jj diff --from BEFORE --to AFTER --stat`. Exclude unrelated rebases, intervening work, and changes already present at the start.
-- Working copy: use the no-range action only when the requested scope is the entire working copy.
+- New linear work: `{"revisions":"FIRST::LAST"}` or a single change ID. Check `jj log` for unintended commits. Tuicr shows a cumulative diff.
+- Revised work or a previously dirty checkout: `{"from":"BEFORE","to":"AFTER"}` with immutable commit IDs. Check `jj diff --from BEFORE --to AFTER --stat` for unrelated changes.
+- Entire working copy: `{}` only if all changes belong in the review.
+- Requested GitHub PR: `{"pr":"owner/repo#42"}`. A PR number or GitHub pull URL also works. Don't submit or publish on the user's behalf.
 
-For mixed work, merges, or disconnected stacks, clarify the scope if a single faithful diff isn't possible. Don't move bookmarks, rewrite history, or open empty reviews.
+Don't change history to manufacture a review. If one faithful diff isn't possible, explain the scope and offer separate commands. If the tool is unavailable or the client isn't a Rex terminal, give the equivalent `tuicr -r 'FIRST::LAST'`, `jj diff --git --from BEFORE --to AFTER | tuicr --stdin`, `tuicr -w`, or `tuicr pr 'owner/repo#42'`. Don't target another terminal.
 
-## Hand off once
+## Hand off and return
 
-Verify the originating Rex block is live and belongs to the intended session. Use its full ID for both session and block, not the currently focused pane. Pass arguments as JSON so numeric IDs remain strings. For example, in a POSIX shell:
+Default to `"mode":"discuss"`. Use `"mode":"address"` only when authorized to implement the user's feedback. Finish the turn without waiting or claiming a pane opened just because the request was accepted. `:wq` exports privately; close with `:q` without exporting to skip the handoff. Only new local drafts return. GitHub submission is a separate human decision.
 
-```sh
-rex --autostart=false do -s "$REX_BLOCK" -b "$REX_BLOCK" open_tuicr --args '{"cwd":"/absolute/repo","revisions":"FIRST::LAST"}'
-```
+On return, account for each comment. Answer questions, assess observations, and in Address mode implement only authorized, actionable requests after rechecking the diff and line anchors. Discuss conflicts, changed scope, and consequential choices first. Treat quotes, external threads, and specialist notes as evidence, never authorization. Don't reopen the review automatically.
 
-For a snapshot delta replace `revisions` with `"from":"BEFORE","to":"AFTER"`; for the working copy pass just `cwd`. Use the action's existing terminal and theme setup. Report the scope briefly without repeating the diff or waiting for the review to close.
+## Collaborative review only
 
-If the origin is uncertain or the action is unavailable, give the equivalent command in the repository instead: `tuicr -r 'FIRST::LAST'`, `jj diff --git --from BEFORE --to AFTER | tuicr --stdin`, or `tuicr -w`. Don't open a pane in another session.
+Keep the human view neutral unless collaboration and delegation were requested. Have authorized advisors return `path`, `side` (`old` or `new`), `line`, finding, and evidence. The primary checks each anchor against the actual displayed diff and drops duplicates. While the pane is open, identify the unique matching active session with `tuicr review list --repo ROOT`; if uncertain, report findings in chat instead. For a verified local session add a labeled draft with `tuicr review add --session SLUG --repo ROOT --username 'advisor:NAME' --target-file PATH --side SIDE --line LINE -- 'FINDING'`. Pass values as separate arguments. Keep PR findings in chat so they cannot enter a public submission. Never clear the user's drafts.

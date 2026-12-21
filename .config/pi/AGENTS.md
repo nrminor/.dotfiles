@@ -18,6 +18,8 @@ Use native edit and write tools and existing mise, just, or make recipes.
 Prefer Nushell or JavaScript/TypeScript with Node and Nub for experiments.
 Keep imports at module scope; get approval for exceptions.
 
+As the primary agent, load `review-in-rex` before nontrivial implementation when `rex_review` is available. After verification, request one review of just the completed changes unless the user opts out. Skip trivial edits, read-only tasks, and feedback turns.
+
 Load skills as needed. Tool access and automatic approval do not expand the
 user's authorization. Adapt workflows and disclose material limitations.
 
