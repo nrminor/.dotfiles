@@ -112,11 +112,12 @@ const nrminor_skills = [
   jj-preemptive-conflict-resolution
   local-ci
   logging
+  maintainability-delta
   naive-agent-test
   performance-design
-  pr-score
   reflect
   reorient
+  score-pr
   self-doubt
   speak-in-code
   whole-game-sketch
