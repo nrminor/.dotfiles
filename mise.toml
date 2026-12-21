@@ -4,8 +4,8 @@ min_version = "2026.8.2"
 
 [tools]
 node = "26"
-nub = { version = "0.9" }
-prek = "0.5.5"
+nub = "0.11"
+prek = "0.6.1"
 
 [env]
 _.path = "node_modules/.bin"

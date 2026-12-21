@@ -136,7 +136,7 @@ neovim = "0.13.0"
 "npm:@earendil-works/pi-coding-agent" = "1.10.0"
 nub = { version = "latest" }
 "npm:@opencode/cli" = { version = "2", allow_builds = ["@opencode/cli"] }
-"npm:@opencode/browse" = { version = "0.4.0", allow_low_downloads = "true" }
+"npm:@opencode/browse" = { version = "0.5.1", allow_low_downloads = "true" }
 pixi = "latest"
 pnpm = "latest"
 "pypi:git+https://github.com/brianbell-x/codehygiene.git" = "c14c3cd9b120af89f417ba24e91aae960806cedc"
