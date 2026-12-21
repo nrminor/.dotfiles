@@ -14,7 +14,9 @@
     ]
   },
   "allowScripts": {
-    "mpl@https://github.com/dmmulroy/mpl.git#54651f9df561a420ae63f3cfb7631d72d297510d": true
+    "@google/genai@2.32.0": false,
+    "mpl@https://github.com/dmmulroy/mpl.git#54651f9df561a420ae63f3cfb7631d72d297510d": true,
+    "protobufjs@7.6.6": false
   },
   "dependencies": {
     "mpl": "git+https://github.com/dmmulroy/mpl.git#54651f9df561a420ae63f3cfb7631d72d297510d",

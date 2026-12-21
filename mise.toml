@@ -21,12 +21,13 @@ run = "mise install"
 [tasks."deps:install"]
 description = "Install locked dependencies and build the pinned Rex SDK"
 tools = { pnpm = "12.16.1" }
+# The shared review schema and both Rex adapters need the same Effect instance.
 run = [
-  "nub install --frozen-lockfile",
+  "pnpm install --frozen-lockfile --config.enableGlobalVirtualStore=true",
   "nub --cwd .config/pi/extensions/mpl install --frozen-lockfile",
   "nu --no-config-file scripts/install-rex-sdk.nu",
-  "nub --cwd .config/opencode/plugins/rex install --frozen-lockfile",
-  "nub --cwd .config/pi/extensions/rex install --frozen-lockfile",
+  "pnpm --dir .config/opencode/plugins/rex install --frozen-lockfile --ignore-scripts --config.enableGlobalVirtualStore=true",
+  "pnpm --dir .config/pi/extensions/rex install --frozen-lockfile --ignore-scripts --config.enableGlobalVirtualStore=true",
 ]
 
 [tasks."hooks:install"]
