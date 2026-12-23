@@ -4042,35 +4042,6 @@ allow_builds = '["@opencode/cli"]'
 version = "4.10.0"
 backend = "npm:vscode-langservers-extracted"
 
-[[tools.nub]]
-version = "0.11.4"
-backend = "github:nubjs/nub"
-
-[tools.nub."platforms.linux-arm64"]
-checksum = "sha256:12e61998e62a8b3594478daa6c0de791bf4027d8dda9400558a612834533bf4c"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.4/nub-linux-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/837379671"
-provenance = "github-attestations"
-
-[tools.nub."platforms.linux-x64"]
-checksum = "sha256:7a19953c7631db702fc18cadd36678a1aa426f192e8a4e5a5a03777f65faf373"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.4/nub-linux-x64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/837379338"
-provenance = "github-attestations"
-
-[tools.nub."platforms.macos-arm64"]
-checksum = "sha256:759c110a620583c6146ab4e04debabe0c9bde44a2e0a510a834389465f71a1e6"
-url = "https://github.com/nubjs/nub/releases/download/v0.11.4/nub-darwin-arm64.tar.gz"
-url_api = "https://api.github.com/repos/nubjs/nub/releases/assets/837379111"
-provenance = "github-attestations"
-
-[[tools.nub]]
-version = "0.5.0"
-backend = "npm:@nubjs/nub"
-
-[tools.nub.options]
-allow_builds = '["@nubjs/nub"]'
-
 [[tools."packslip:github.com/jdx/usage"]]
 version = "7.7.0"
 backend = "packslip:github.com/jdx/usage"

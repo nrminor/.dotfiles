@@ -134,7 +134,6 @@ lazygit = "latest"
 node = "latest"
 neovim = "0.13.0"
 "npm:@earendil-works/pi-coding-agent" = "1.10.0"
-nub = { version = "latest" }
 "npm:@opencode/cli" = { version = "2", allow_builds = ["@opencode/cli"] }
 "npm:@opencode/browse" = { version = "0.5.1", allow_low_downloads = "true" }
 pixi = "latest"
@@ -183,7 +182,7 @@ run = "mise cache clear"
 
 [tasks."skills:sync"]
 description = "Install or refresh globally managed agent skills"
-tools = { node = "24", nub = "0.5" }
+tools = { node = "24" }
 run = "nu ~/.dotfiles/scripts/sync-skills.nu"
 
 [tasks."nu:plugins"]

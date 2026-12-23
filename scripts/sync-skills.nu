@@ -124,7 +124,7 @@ const nrminor_skills = [
 ]
 
 def install-skills [source: string agent: string skills: list<string>] {
-  ^nub dlx skills add $source --global --agent $agent --skill ...$skills --yes
+  ^pnpm dlx skills add $source --global --agent $agent --skill ...$skills --yes
 }
 
 install-skills "anthropics/skills" "opencode" $anthropic_skills

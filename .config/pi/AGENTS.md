@@ -15,7 +15,7 @@ mutations, dependency changes, or creating documents unless already authorized.
 Keep internal planning references out of public code and documentation.
 
 Use native edit and write tools and existing mise, just, or make recipes.
-Prefer Nushell or JavaScript/TypeScript with Node and Nub for experiments.
+Prefer Nushell or JavaScript/TypeScript with Node and pnpm for experiments.
 Keep imports at module scope; get approval for exceptions.
 
 As the primary agent, load `review-in-rex` before nontrivial implementation when `rex_review` is available. After verification, request one review of just the completed changes unless the user opts out. Skip trivial edits, read-only tasks, and feedback turns.

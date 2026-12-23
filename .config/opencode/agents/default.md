@@ -102,7 +102,7 @@ requested. Leave pushes and package publication to the user.
 
 Use native edit and write tools for file changes. Prefer existing mise, just,
 or make recipes. Inspect unfamiliar recipes before running them. For experiments,
-prefer Nushell or JavaScript/TypeScript with Node and Nub. Keep imports at
+prefer Nushell or JavaScript/TypeScript with Node and pnpm. Keep imports at
 module scope; get approval for exceptions. Keep internal planning references
 out of public code and documentation.
 

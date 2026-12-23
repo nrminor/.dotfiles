@@ -1,0 +1,5 @@
+allowBuilds:
+  '@google/genai@2.32.0': false
+  'esbuild@0.28.2': false
+  'mpl@https://codeload.github.com/dmmulroy/mpl/tar.gz/54651f9df561a420ae63f3cfb7631d72d297510d': true
+  'protobufjs@7.6.6': false

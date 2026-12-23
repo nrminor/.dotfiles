@@ -291,15 +291,15 @@ functionLikeReturnTypes.enabled = false
 enumMemberValues.enabled = false
 
 [language-server.biome]
-command = "nub"
-args = ["dlx", "-p", "@biomejs/biome", "biome", "lsp-proxy"]
+command = "pnpm"
+args = ["dlx", "--package", "@biomejs/biome", "biome", "lsp-proxy"]
 
 [language-server.oxlint]
-command = "nub"
+command = "pnpm"
 args = ["dlx", "oxlint", "--lsp"]
 
 [language-server.oxfmt]
-command = "nub"
+command = "pnpm"
 args = ["dlx", "oxfmt", "--lsp"]
 
 # SQL
@@ -317,11 +317,6 @@ formatter = { command = "uvx", args = [
   "-s",
   "-",
 ] }
-# language-servers = ["sql-language-server"]
-
-[language-server.sql-language-server]
-command = "nub"
-args = ["dlx", "sql-language-server", "up", "--method", "stdio"]
 
 # GO
 # **************************************************************************************
@@ -436,7 +431,7 @@ file-types = [
 language-servers = ["marksman", "markdown-oxide"]
 indent = { tab-width = 2, unit = "  " }
 # formatter = { command = 'deno', args = ["fmt", "-", "--ext", "md"] }
-formatter = { command = "nub", args = [
+formatter = { command = "pnpm", args = [
   "dlx",
   "prettier",
   "--parser",

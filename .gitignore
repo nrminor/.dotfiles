@@ -240,7 +240,8 @@ giti# Ignore everything by default
 !/.config/pi/extensions/rex/test/*.ts
 !/.config/pi/extensions/mpl/*.ts
 !/.config/pi/extensions/mpl/package.json
-!/.config/pi/extensions/mpl/nub.lock
+!/.config/pi/extensions/mpl/pnpm-lock.yaml
+!/.config/pi/extensions/mpl/pnpm-workspace.yaml
 !/.config/pi/extensions/mpl/tsconfig.json
 !/.config/pi/extensions/mpl/ATTRIBUTION
 !/.config/pi/extensions/mpl/LICENSE-mpl

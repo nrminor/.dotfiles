@@ -109,9 +109,9 @@ permissions:
   - { action: shell, resource: "python3 *", effect: deny }
   - { action: shell, resource: "npm install", effect: deny }
   - { action: shell, resource: "npm i", effect: deny }
-  - { action: shell, resource: "nub install", effect: deny }
-  - { action: shell, resource: "nub i", effect: deny }
-  - { action: shell, resource: "nub ci", effect: deny }
+  - { action: shell, resource: "pnpm install", effect: deny }
+  - { action: shell, resource: "pnpm i", effect: deny }
+  - { action: shell, resource: "pnpm ci", effect: deny }
   - { action: shell, resource: "rm -rf", effect: deny }
   - { action: shell, resource: "rm -rf *", effect: deny }
   - { action: shell, resource: "dd", effect: deny }
