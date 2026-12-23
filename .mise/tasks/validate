@@ -19,5 +19,5 @@ def main [
     $flags = $flags | append "--fix"
   }
 
-  ^nub ($root | path join "scripts" "validate-dotfiles.ts") ...$flags
+  ^node ($root | path join "scripts" "validate-dotfiles.ts") ...$flags
 }

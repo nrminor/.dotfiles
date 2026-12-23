@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "validate": "nub scripts/validate-dotfiles.ts",
-    "validate:verbose": "nub scripts/validate-dotfiles.ts --verbose",
-    "validate:fix": "nub scripts/validate-dotfiles.ts --fix"
+    "validate": "node scripts/validate-dotfiles.ts",
+    "validate:verbose": "node scripts/validate-dotfiles.ts --verbose",
+    "validate:fix": "node scripts/validate-dotfiles.ts --fix"
   },
   "devDependencies": {
     "@types/node": "^20.19.24",

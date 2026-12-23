@@ -41,7 +41,7 @@ permissions:
   - { action: shell, resource: "cargo clippy", effect: allow }
   - { action: shell, resource: "pytest", effect: allow }
   - { action: shell, resource: "uv run pytest", effect: allow }
-  - { action: shell, resource: "nub run test", effect: allow }
+  - { action: shell, resource: "node --run test", effect: allow }
   - { action: shell, resource: "node --test", effect: allow }
 
   # Destructive filesystem operations

@@ -1,4 +1,4 @@
-#!/usr/bin/env nub
+#!/usr/bin/env node
 
 /**
  * Dotfiles Repository Validation Script (TypeScript Edition)
