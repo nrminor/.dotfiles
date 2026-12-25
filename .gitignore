@@ -227,6 +227,7 @@ giti# Ignore everything by default
 !/.config/pi/AGENTS.md
 !/.config/pi/settings.json
 !/.config/pi/pi-pretty.json
+!/.config/pi/pi-lens.json
 !/.config/pi/extensions
 !/.config/pi/extensions/mpl
 !/.config/pi/extensions/rex
