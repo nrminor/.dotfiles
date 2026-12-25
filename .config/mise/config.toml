@@ -139,7 +139,7 @@ jujutsu = "latest"
 lazygit = "latest"
 node = "latest"
 neovim = "0.13.0"
-"npm:@earendil-works/pi-coding-agent" = "1.11.0"
+"npm:@earendil-works/pi-coding-agent" = "1.12.0"
 "npm:@opencode/cli" = { version = "2", allow_builds = ["@opencode/cli"] }
 "npm:@opencode/browse" = { version = "0.5.2", allow_low_downloads = "true" }
 pixi = "latest"
