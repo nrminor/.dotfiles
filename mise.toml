@@ -18,18 +18,6 @@ run = "nu --no-config-file scripts/check-entrypoints.nu"
 description = "Install project tools declared in mise.toml"
 run = "mise install"
 
-[tasks."deps:install"]
-description = "Install locked dependencies and build the pinned Rex SDK"
-tools = { pnpm = "12.16.1" }
-# The shared review schema and both Rex adapters need the same Effect instance.
-run = [
-  "pnpm install --frozen-lockfile --config.enableGlobalVirtualStore=true",
-  "nub --cwd .config/pi/extensions/mpl install --frozen-lockfile",
-  "nu --no-config-file scripts/install-rex-sdk.nu",
-  "pnpm --dir .config/opencode/plugins/rex install --frozen-lockfile --ignore-scripts --config.enableGlobalVirtualStore=true",
-  "pnpm --dir .config/pi/extensions/rex install --frozen-lockfile --ignore-scripts --config.enableGlobalVirtualStore=true",
-]
-
 [tasks."hooks:install"]
 description = "Install repository hooks with Prek"
 run = "prek install --overwrite"

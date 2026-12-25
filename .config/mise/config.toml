@@ -190,50 +190,6 @@ run = "nu ~/.dotfiles/scripts/sync-skills.nu"
 description = "Regenerate the Nushell plugin registry"
 run = "nu --no-config-file ~/.dotfiles/.config/nushell/plugins.nu"
 
-[tasks."browse:setup"]
-description = "Show the browse extension link and pair this machine's browser"
-run = """
-browse extension
-browse pair
-"""
-
-[tasks."yazi:packages"]
-description = "Install locked Yazi plugins and flavors"
-run = """
-nu --no-config-file --commands '
-  for name in [plugins flavors] {
-    let path = $env.HOME | path join ".config" "yazi" $name
-    if ($path | path exists) { rm --recursive --force $path }
-  }
-'
-ya pkg install --discard
-nu --no-config-file ~/.config/nushell/theme.nu sync yazi
-"""
-
-[tasks."pi:packages"]
-description = "Install the packages declared in Pi's managed settings"
-run = """
-nu --no-config-file --commands '
-  let agent_dir = $env.HOME | path join ".pi" "agent"
-  let packages = open ($agent_dir | path join "settings.json") | get packages
-  with-env { PI_CODING_AGENT_DIR: $agent_dir } {
-    for source in $packages {
-      # Local packages load in place; pi install rewrites their paths relative to the agent directory.
-      if ($source | str starts-with "~/") { continue }
-      ^pi install $source --no-approve
-    }
-  }
-
-  # Pi owns the rest of the RTK settings, including rewrite mode.
-  let rtk = $agent_dir | path join extensions pi-rtk-optimizer config.json
-  let settings = if ($rtk | path exists) { open $rtk } else { {} }
-  if $settings.showRewriteNotifications? != false {
-    mkdir ($rtk | path dirname)
-    $settings | upsert showRewriteNotifications false | to json --indent 2 | save --force $rtk
-  }
-'
-"""
-
 [tasks.bootstrap]
 description = "Bootstrap mutable user-level state"
 run = [

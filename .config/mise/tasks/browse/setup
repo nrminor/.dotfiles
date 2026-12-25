@@ -1,0 +1,5 @@
+#!/usr/bin/env nu
+#MISE description="Show the browse extension link and pair this machine's browser"
+
+^browse extension
+^browse pair

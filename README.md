@@ -85,9 +85,7 @@ mise run c   # check
 mise run v   # validate
 ```
 
-Run `mise tasks` to see the complete task surface. Longer workflows are
-executable Nushell file tasks under `.mise/tasks`; short leaf tasks are declared
-in `mise.toml`.
+Run `mise tasks` to see the complete task surface. Longer workflows are executable Nushell file tasks under `.mise/tasks/` (project) or `.config/mise/tasks/` (global). Keep short leaf tasks and task composition in the corresponding TOML files.
 
 ### Nushell
 

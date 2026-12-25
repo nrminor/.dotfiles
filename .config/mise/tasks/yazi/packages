@@ -1,0 +1,10 @@
+#!/usr/bin/env nu
+#MISE description="Install locked Yazi plugins and flavors"
+
+for name in [plugins flavors] {
+  let path = $env.HOME | path join .config yazi $name
+  if ($path | path exists) { rm --recursive --force $path }
+}
+
+^ya pkg install --discard
+^nu --no-config-file ~/.config/nushell/theme.nu sync yazi

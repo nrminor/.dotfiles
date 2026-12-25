@@ -1,0 +1,13 @@
+#!/usr/bin/env nu
+#MISE description="Install locked dependencies and build the pinned Rex SDK"
+#MISE tools={pnpm="12.16.1"}
+
+cd $env.MISE_PROJECT_ROOT
+
+# The shared review schema and both Rex adapters need the same Effect instance.
+^pnpm install --frozen-lockfile --config.enableGlobalVirtualStore=true
+^nub --cwd .config/pi/extensions/mpl install --frozen-lockfile
+^nu --no-config-file scripts/install-rex-sdk.nu
+for adapter in [.config/opencode/plugins/rex .config/pi/extensions/rex] {
+  ^pnpm --dir $adapter install --frozen-lockfile --ignore-scripts --config.enableGlobalVirtualStore=true
+}

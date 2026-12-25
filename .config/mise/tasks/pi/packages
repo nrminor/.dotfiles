@@ -1,0 +1,20 @@
+#!/usr/bin/env nu
+#MISE description="Install the packages declared in Pi's managed settings"
+
+let agent_dir = $env.HOME | path join ".pi" "agent"
+let packages = open ($agent_dir | path join "settings.json") | get packages
+with-env { PI_CODING_AGENT_DIR: $agent_dir } {
+  for source in $packages {
+    # Local packages load in place; pi install rewrites their paths relative to the agent directory.
+    if ($source | str starts-with "~/") { continue }
+    ^pi install $source --no-approve
+  }
+}
+
+# Pi owns the rest of the RTK settings, including rewrite mode.
+let rtk = $agent_dir | path join extensions pi-rtk-optimizer config.json
+let settings = if ($rtk | path exists) { open $rtk } else { {} }
+if $settings.showRewriteNotifications? != false {
+  mkdir ($rtk | path dirname)
+  $settings | upsert showRewriteNotifications false | to json --indent 2 | save --force $rtk
+}
