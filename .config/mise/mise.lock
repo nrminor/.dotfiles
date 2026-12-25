@@ -2124,25 +2124,25 @@ url = "https://github.com/Feel-ix-343/markdown-oxide/releases/download/v0.25.12/
 url_api = "https://api.github.com/repos/Feel-ix-343/markdown-oxide/releases/assets/460775745"
 
 [[tools."aqua:dlvhdr/gh-dash"]]
-version = "4.28.0"
+version = "4.28.1"
 backend = "aqua:dlvhdr/gh-dash"
 
 [tools."aqua:dlvhdr/gh-dash"."platforms.linux-arm64"]
-checksum = "sha256:40b92fd3f86b1b9ed88ca77f32e2e0e706ff281a756926a5777c4183d89c0409"
+checksum = "sha256:be3ebb8e76f7ac6b5091e3d3e8c82c8bfa1c62e240b72b4b94338c0ce46fb9e9"
 checksum_source = "mise-versions"
-url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.0/gh-dash_v4.28.0_linux-arm64"
-url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/905646826"
+url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.1/gh-dash_v4.28.1_linux-arm64"
+url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/935361379"
 
 [tools."aqua:dlvhdr/gh-dash"."platforms.linux-x64"]
-checksum = "sha256:f1910ec07ec81ad778c5ce7ea71da2a4453220d7cfea253d18382e16ecf4019c"
+checksum = "sha256:d50e5e50b1af0732c8958760fab5c7d61cfc23c65cf7ef4d580f719c6a47d432"
 checksum_source = "mise-versions"
-url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.0/gh-dash_v4.28.0_linux-amd64"
-url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/905647043"
+url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.1/gh-dash_v4.28.1_linux-amd64"
+url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/935360450"
 
 [tools."aqua:dlvhdr/gh-dash"."platforms.macos-arm64"]
-checksum = "sha256:422f848a6c657d7d009d62dfba41530c8db441233802d6ba0de5137211043b0a"
-url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.0/gh-dash_v4.28.0_darwin-arm64"
-url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/905647208"
+checksum = "sha256:e0b83257d445a587d1deefe015e72b30e85afdb2b529df7d3e941dbf44b51f9e"
+url = "https://github.com/dlvhdr/gh-dash/releases/download/v4.28.1/gh-dash_v4.28.1_darwin-arm64"
+url_api = "https://api.github.com/repos/dlvhdr/gh-dash/releases/assets/935361289"
 
 [[tools."aqua:fastfetch-cli/fastfetch"]]
 version = "2.69.0"
@@ -3954,22 +3954,22 @@ url = "https://github.com/jesseduffield/lazygit/releases/download/v0.68.0/lazygi
 url_api = "https://api.github.com/repos/jesseduffield/lazygit/releases/assets/870635626"
 
 [[tools.mr-boxington]]
-version = "2.4.0"
+version = "2.5.1"
 backend = "packslip:github.com/jdx/mr-boxington"
 
 [tools.mr-boxington."platforms.linux-arm64"]
-checksum = "sha256:401330424f59896e3cd7befb63e10c01dda131eac70c9aea172be446da05a5a3"
-url = "https://github.com/jdx/mr-boxington/releases/download/v2.4.0/mbx-aarch64-unknown-linux-gnu.tar.gz"
+checksum = "sha256:3c8bf0ceebbc380778d527afbb5cb2b98d99edad244767577ab191df7e960473"
+url = "https://github.com/jdx/mr-boxington/releases/download/v2.5.1/mbx-aarch64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/mr-boxington/.github/workflows/release.yml"
 
 [tools.mr-boxington."platforms.linux-x64"]
-checksum = "sha256:82b84e9aff361d21a7285358d9bc311b8967705e335102de8b003b6d68fdef72"
-url = "https://github.com/jdx/mr-boxington/releases/download/v2.4.0/mbx-x86_64-unknown-linux-gnu.tar.gz"
+checksum = "sha256:c5251eafab3ca19d00d87649a7948b38365a346b7531930b1b47ed9abf416f4b"
+url = "https://github.com/jdx/mr-boxington/releases/download/v2.5.1/mbx-x86_64-unknown-linux-gnu.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/mr-boxington/.github/workflows/release.yml"
 
 [tools.mr-boxington."platforms.macos-arm64"]
-checksum = "sha256:0e666dbad163e381c0be7e39170ed3bd8f132f284dfb064bcb0a68ecb6b975c8"
-url = "https://github.com/jdx/mr-boxington/releases/download/v2.4.0/mbx-aarch64-apple-darwin.tar.gz"
+checksum = "sha256:26b5f4472faa71fa61f31fe9757d246e66361fac634b9caeec91025d76e1a612"
+url = "https://github.com/jdx/mr-boxington/releases/download/v2.5.1/mbx-aarch64-apple-darwin.tar.gz"
 signer = "sigstore-oidc:https://github.com/jdx/mr-boxington/.github/workflows/release.yml"
 
 [[tools.neovim]]
@@ -4021,18 +4021,18 @@ checksum = "sha256:a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126
 url = "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz"
 
 [[tools."npm:@earendil-works/pi-coding-agent"]]
-version = "1.10.0"
+version = "1.11.0"
 backend = "npm:@earendil-works/pi-coding-agent"
 
 [[tools."npm:@opencode/browse"]]
-version = "0.5.1"
+version = "0.5.2"
 backend = "npm:@opencode/browse"
 
 [tools."npm:@opencode/browse".options]
 allow_low_downloads = "true"
 
 [[tools."npm:@opencode/cli"]]
-version = "2.6.6"
+version = "2.6.7"
 backend = "npm:@opencode/cli"
 
 [tools."npm:@opencode/cli".options]
@@ -4214,7 +4214,7 @@ url = "https://github.com/rtk-ai/rtk/releases/download/v1.4.0/rtk-aarch64-apple-
 url_api = "https://api.github.com/repos/rtk-ai/rtk/releases/assets/889513698"
 
 [[tools.rust]]
-version = "1.100.1"
+version = "1.101.0"
 backend = "core:rust"
 
 [[tools.shfmt]]
@@ -4365,7 +4365,7 @@ url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/898257654"
 provenance = "github-attestations"
 
 [[tools.vp]]
-version = "1.11.1"
+version = "1.12.0"
 backend = "npm:vite-plus"
 
 [[tools.watchexec]]
