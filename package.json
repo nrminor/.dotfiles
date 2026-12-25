@@ -9,11 +9,11 @@
     "validate:fix": "node scripts/validate-dotfiles.ts --fix"
   },
   "devDependencies": {
-    "@types/node": "^20.19.24",
+    "@types/node": "catalog:",
     "smol-toml": "^1.8.0",
-    "typescript": "^7.0.2"
+    "typescript": "catalog:"
   },
   "dependencies": {
-    "effect": "4.1.0"
+    "effect": "catalog:"
   }
 }

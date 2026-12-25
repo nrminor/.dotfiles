@@ -13,18 +13,18 @@
     "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
-    "@effect/platform-node": "4.1.0",
+    "@effect/platform-node": "catalog:",
     "rex-sdk": "file:../../../../.cache/rex-sdk/d5da158e92c0776104de8b3bc333c5a53553580b"
   },
   "peerDependencies": {
     "@opencode/plugin": "2.3.2",
-    "effect": "4.1.0"
+    "effect": "catalog:"
   },
   "devDependencies": {
     "@opencode/plugin": "2.3.2",
     "@opencode/sdk": "2.3.2",
-    "@types/node": "26.6.6",
-    "effect": "4.1.0",
-    "typescript": "7.0.2"
+    "@types/node": "catalog:",
+    "effect": "catalog:",
+    "typescript": "catalog:"
   }
 }
