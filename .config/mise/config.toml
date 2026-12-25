@@ -30,7 +30,7 @@ PI_LENS_DISABLE_TOOL_INSTALL = "1"
 "~/.config/opencode/commands/update-working-document.md" = { source = "~/.local/share/agent-sources/nrminor-skills/.opencode/commands/update-working-document.md" }
 "~/.pi/agent/AGENTS.md" = { source = "~/.dotfiles/.config/pi/AGENTS.md" }
 "~/.pi/agent/settings.json" = { source = "~/.dotfiles/.config/pi/settings.json" }
-"~/.pi/agent/npm/pnpm-workspace.yaml" = { source = "~/.dotfiles/.config/pi/pnpm-workspace.yaml" }
+"~/.pi/agent/npm/pnpm-workspace.yaml" = { source = "~/.dotfiles/.config/pi/pnpm.yaml" }
 "~/.pi/agent/pi-pretty.json" = { source = "~/.dotfiles/.config/pi/pi-pretty.json" }
 "~/.pi-lens/config.json" = { source = "~/.dotfiles/.config/pi/pi-lens.json" }
 "~/.pi/agent/extensions/mpl" = { source = "~/.dotfiles/.config/pi/extensions/mpl", mode = "symlink" }
