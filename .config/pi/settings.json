@@ -17,6 +17,7 @@
     "npm:pi-rtk-optimizer@0.9.0",
     "npm:pi-compact-tools@0.18.1",
     "npm:pi-lens@4.8.0",
+    "npm:pi-context-view@0.10.0",
     "~/.dotfiles/.config/pi/extensions/rex/editor.ts"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
