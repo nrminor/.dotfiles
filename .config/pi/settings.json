@@ -9,7 +9,9 @@
     "anthropicExtraUsage": false
   },
   "tuiMode": "fullscreen",
-  "npmCommand": ["pnpm"],
+  "npmCommand": [
+    "pnpm"
+  ],
   "packages": [
     "npm:pi-catppuccin@0.1.0",
     "npm:@heyhuynhgiabuu/pi-pretty@0.10.3",
@@ -22,7 +24,7 @@
     "~/.dotfiles/.config/pi/extensions/rex/editor.ts"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
-  "lastChangelogVersion": "1.11.0",
+  "lastChangelogVersion": "1.12.0",
   "deviceId": "95acbe0a-c15c-4a5d-adab-ec3dd9518f54",
   "showHardwareCursor": true,
   "extensionChangelogVersions": {
