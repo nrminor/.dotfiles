@@ -1,4 +1,12 @@
+packages:
+  - .config/opencode/plugins/rex
+  - .config/pi/extensions/mpl
+  - .config/pi/extensions/rex
+
+virtualStoreType: global
+
 allowBuilds:
+  '@parcel/watcher@2.5.1': false
   '@google/genai@2.32.0': false
   'esbuild@0.28.2': false
   'mpl@https://codeload.github.com/dmmulroy/mpl/tar.gz/54651f9df561a420ae63f3cfb7631d72d297510d': true

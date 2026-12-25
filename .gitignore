@@ -9,7 +9,8 @@ giti# Ignore everything by default
 !.pre-commit-config.yaml
 !mise.toml
 !mise.lock
-!pnpm-lock.yaml
+!/pnpm-lock.yaml
+!/pnpm-workspace.yaml
 !package.json
 !README.md
 !LICENSE
@@ -213,7 +214,6 @@ giti# Ignore everything by default
 !/.config/opencode/plugins/*.js
 !/.config/opencode/plugins/rex
 !/.config/opencode/plugins/rex/package.json
-!/.config/opencode/plugins/rex/pnpm-lock.yaml
 !/.config/opencode/plugins/rex/*.ts
 !/.config/opencode/plugins/rex/tsconfig.json
 !/.config/opencode/plugins/rex/vendor
@@ -233,7 +233,6 @@ giti# Ignore everything by default
 !/.config/pi/extensions/mpl
 !/.config/pi/extensions/rex
 !/.config/pi/extensions/rex/package.json
-!/.config/pi/extensions/rex/pnpm-lock.yaml
 !/.config/pi/extensions/rex/*.ts
 !/.config/pi/extensions/rex/tsconfig.json
 !/.config/pi/extensions/rex/vendor
@@ -243,8 +242,6 @@ giti# Ignore everything by default
 !/.config/pi/extensions/rex/test/*.ts
 !/.config/pi/extensions/mpl/*.ts
 !/.config/pi/extensions/mpl/package.json
-!/.config/pi/extensions/mpl/pnpm-lock.yaml
-!/.config/pi/extensions/mpl/pnpm-workspace.yaml
 !/.config/pi/extensions/mpl/tsconfig.json
 !/.config/pi/extensions/mpl/ATTRIBUTION
 !/.config/pi/extensions/mpl/LICENSE-mpl
