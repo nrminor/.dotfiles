@@ -12,6 +12,10 @@
     "acceleration": true
   },
   "session": {
-    "permissions": "autoaccept"
+    "permissions": "autoaccept",
+    "sidebar": "hide"
+  },
+  "tabs": {
+    "mode": "off"
   }
 }

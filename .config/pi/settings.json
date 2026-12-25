@@ -22,13 +22,16 @@
     "~/.dotfiles/.config/pi/extensions/rex/editor.ts"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
-  "lastChangelogVersion": "1.10.0",
+  "lastChangelogVersion": "1.11.0",
   "deviceId": "95acbe0a-c15c-4a5d-adab-ec3dd9518f54",
   "showHardwareCursor": true,
   "extensionChangelogVersions": {
     "{\"source\":\"npm:@heyhuynhgiabuu/pi-pretty@0.10.3\",\"scope\":\"user\"}": "0.10.3",
     "{\"source\":\"npm:pi-subagents@0.90.0\",\"scope\":\"user\"}": "0.90.0",
-    "{\"source\":\"npm:pi-rtk-optimizer@0.9.0\",\"scope\":\"user\"}": "0.9.0"
+    "{\"source\":\"npm:pi-rtk-optimizer@0.9.0\",\"scope\":\"user\"}": "0.9.0",
+    "{\"source\":\"npm:pi-compact-tools@0.18.1\",\"scope\":\"user\"}": "0.18.1",
+    "{\"source\":\"npm:pi-lens@4.8.0\",\"scope\":\"user\"}": "4.8.0",
+    "{\"source\":\"npm:pi-context-view@0.10.0\",\"scope\":\"user\"}": "0.10.0"
   },
   "hideThinkingBlock": false
 }
