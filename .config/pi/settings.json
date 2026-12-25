@@ -9,6 +9,7 @@
     "anthropicExtraUsage": false
   },
   "tuiMode": "fullscreen",
+  "npmCommand": ["pnpm"],
   "packages": [
     "npm:pi-catppuccin@0.1.0",
     "npm:@heyhuynhgiabuu/pi-pretty@0.10.3",

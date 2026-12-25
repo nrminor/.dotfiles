@@ -228,6 +228,7 @@ giti# Ignore everything by default
 !/.config/pi/settings.json
 !/.config/pi/pi-pretty.json
 !/.config/pi/pi-lens.json
+!/.config/pi/pnpm-workspace.yaml
 !/.config/pi/extensions
 !/.config/pi/extensions/mpl
 !/.config/pi/extensions/rex
