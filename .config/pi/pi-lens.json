@@ -1,3 +1,9 @@
 {
-  "widget": { "hideWhenClean": true }
+  "widget": {
+    "visible": false
+  },
+  "ui": {
+    "compactToolLine": true,
+    "hideLspStatus": true
+  }
 }
