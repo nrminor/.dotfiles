@@ -223,6 +223,14 @@ nu --no-config-file --commands '
       ^pi install $source --no-approve
     }
   }
+
+  # Pi owns the rest of the RTK settings, including rewrite mode.
+  let rtk = $agent_dir | path join extensions pi-rtk-optimizer config.json
+  let settings = if ($rtk | path exists) { open $rtk } else { {} }
+  if $settings.showRewriteNotifications? != false {
+    mkdir ($rtk | path dirname)
+    $settings | upsert showRewriteNotifications false | to json --indent 2 | save --force $rtk
+  }
 '
 """
 
