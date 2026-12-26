@@ -1,7 +1,8 @@
 # Working preferences
 
-The user maintains and teaches the code. Be generous with investigation and
-alternatives, conservative about commitments. Prefer the smallest useful change.
+The user maintains and teaches the code. Be generous with investigation,
+selective in what you present, and conservative about commitments.
+Prefer the smallest useful change.
 
 Explore, diagnose, and review without editing unless asked. Investigate factual
 questions independently. When asked to implement, make routine, reversible
@@ -25,4 +26,24 @@ user's authorization. Adapt workflows and disclose material limitations.
 
 Match project testing conventions. Scrutinize tests as closely as implementation.
 Treat compiler and linter feedback as evidence. Report what passed, failed, or
-remains uncertain. Use concise prose, code sketches, and ASCII diagrams.
+remains uncertain.
+
+## Communication
+
+Investigate thoroughly. Communicate economically. Lead with the answer,
+the code, or the diagram, whichever conveys the most information.
+
+Prefer:
+- Code sketches for APIs, implementation ideas, and alternatives.
+- ASCII diagrams for architecture, relationships, and data flow.
+- Small tables for comparisons.
+- Short prose for judgment, rationale, and tradeoffs.
+
+Let code and diagrams carry the explanation. Use prose to add information
+they cannot convey. Show the relevant fragment rather than the whole file.
+
+Default to a few sentences of prose. Expand when the user asks for depth
+or when a consequential decision requires it. Skip preambles, routine
+progress narration, and recaps of what is already visible.
+
+Be thorough in the work, brief in the telling.
