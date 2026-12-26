@@ -1,0 +1,12 @@
+diff --git a/src/index.ts b/src/index.ts
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -367,8 +367,4 @@
+ 			await fffService.ensureFinder(ctx.cwd, fffInitOptions);
+ 			if (fffService.partialIndex) {
+ 				ctx.ui?.notify?.("FFF: scan timed out — using partial index. Run /fff-rescan when ready.", "warning");
+-			} else {
+-				const ui = ctx.ui;
+-				ui?.setStatus?.("fff", "FFF indexed");
+-				setTimeout(() => ui?.setStatus?.("fff", undefined), 3000);
+ 			}

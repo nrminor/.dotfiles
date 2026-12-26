@@ -1,5 +1,12 @@
 virtualStoreType: global
 
+# Pi installs packages one at a time, so pi-pretty may not be installed yet.
+allowUnusedPatches: true
+
+# Silence only "FFF indexed". Keep the version in sync with settings.json.
+patchedDependencies:
+  '@heyhuynhgiabuu/pi-pretty@0.10.3': pi-pretty.patch
+
 allowBuilds:
   '@ast-grep/cli@0.51.4': true
   'esbuild@0.28.2': false

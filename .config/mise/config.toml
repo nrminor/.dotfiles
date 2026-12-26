@@ -2,7 +2,10 @@ min_version = "2026.8.2"
 
 [settings]
 idiomatic_version_file_enable_tools = ["rust"]
-minimum_release_age_excludes = ["npm:@earendil-works/pi-coding-agent", "npm:@opencode/cli"]
+minimum_release_age_excludes = [
+  "npm:@earendil-works/pi-coding-agent",
+  "npm:@opencode/cli",
+]
 
 [env]
 OPENCODE_BROWSER_AUTO_UPDATE = "off"
@@ -32,6 +35,7 @@ PI_LENS_DISABLE_TOOL_INSTALL = "1"
 "~/.pi/agent/AGENTS.md" = { source = "~/.dotfiles/.config/pi/AGENTS.md" }
 "~/.pi/agent/settings.json" = { source = "~/.dotfiles/.config/pi/settings.json" }
 "~/.pi/agent/npm/pnpm-workspace.yaml" = { source = "~/.dotfiles/.config/pi/pnpm.yaml" }
+"~/.pi/agent/npm/pi-pretty.patch" = { source = "~/.dotfiles/.config/pi/pi-pretty.patch" }
 "~/.pi/agent/pi-pretty.json" = { source = "~/.dotfiles/.config/pi/pi-pretty.json" }
 "~/.pi-lens/config.json" = { source = "~/.dotfiles/.config/pi/pi-lens.json" }
 "~/.pi/agent/extensions/mpl" = { source = "~/.dotfiles/.config/pi/extensions/mpl", mode = "symlink" }
