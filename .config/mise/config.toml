@@ -131,6 +131,7 @@ git-cliff = "latest"
 "github:bede/skope" = "latest"
 "github:dmmulroy/jj-starship" = { version = "latest", postinstall = 'chmod +x "$MISE_TOOL_INSTALL_PATH/jj-starship"' }
 "github:emilien-jegou/oyui" = "latest"
+"github:jdx/jdix" = "latest"
 "github:nextflow-io/language-server" = { version = "latest", asset_pattern = "language-server-all.jar" }
 "github:shenwei356/seqkit" = "latest"
 helix = "latest"

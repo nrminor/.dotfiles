@@ -3753,6 +3753,28 @@ checksum = "sha256:d61d609eb18c1a74ea6f99f3f703a1bea16244102718d4ecddf2392dd9bc1
 url = "https://github.com/emilien-jegou/oyui/releases/download/v0.2.1/oyui-v0.2.1-aarch64-apple-darwin.tar.gz"
 url_api = "https://api.github.com/repos/emilien-jegou/oyui/releases/assets/452437244"
 
+[[tools."github:jdx/jdix"]]
+version = "1.7.0"
+backend = "github:jdx/jdix"
+
+[tools."github:jdx/jdix"."platforms.linux-arm64"]
+checksum = "sha256:87018aa3cd4b0d8387eb452be75db11f84a50d274847d1b11e3ab7d854972891"
+url = "https://github.com/jdx/jdix/releases/download/v1.7.0/jdix-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jdix/releases/assets/946572151"
+provenance = "github-attestations"
+
+[tools."github:jdx/jdix"."platforms.linux-x64"]
+checksum = "sha256:4fb814ddb20908dc2fc3feab9159ef5dc3cc46a7b77d612651964d37aa9f52ad"
+url = "https://github.com/jdx/jdix/releases/download/v1.7.0/jdix-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jdix/releases/assets/946572148"
+provenance = "github-attestations"
+
+[tools."github:jdx/jdix"."platforms.macos-arm64"]
+checksum = "sha256:141625de1bce9650abc96421a6a839ad11e4905f5fa6a723262d2a24efc9fcce"
+url = "https://github.com/jdx/jdix/releases/download/v1.7.0/jdix-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/jdx/jdix/releases/assets/946572153"
+provenance = "github-attestations"
+
 [[tools."github:nextflow-io/language-server"]]
 version = "26.10.2"
 backend = "github:nextflow-io/language-server"
