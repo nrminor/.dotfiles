@@ -21,6 +21,7 @@
     "npm:pi-compact-tools@0.18.1",
     "npm:pi-lens@4.8.0",
     "npm:pi-context-view@0.10.0",
+    "npm:pi-async-compaction@0.2.1",
     "~/.dotfiles/.config/pi/extensions/rex/editor.ts"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
@@ -33,7 +34,8 @@
     "{\"source\":\"npm:pi-rtk-optimizer@0.9.0\",\"scope\":\"user\"}": "0.9.0",
     "{\"source\":\"npm:pi-compact-tools@0.18.1\",\"scope\":\"user\"}": "0.18.1",
     "{\"source\":\"npm:pi-lens@4.8.0\",\"scope\":\"user\"}": "4.8.0",
-    "{\"source\":\"npm:pi-context-view@0.10.0\",\"scope\":\"user\"}": "0.10.0"
+    "{\"source\":\"npm:pi-context-view@0.10.0\",\"scope\":\"user\"}": "0.10.0",
+    "{\"source\":\"npm:pi-async-compaction@0.2.1\",\"scope\":\"user\"}": "0.2.1"
   },
   "hideThinkingBlock": false
 }
