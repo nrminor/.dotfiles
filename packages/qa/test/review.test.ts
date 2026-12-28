@@ -259,6 +259,40 @@ const other = Effect.fn("load")(function* () {
 );
 
 check(
+  "Effect: prefer tag predicates and matching except inside broad catch handlers",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "tags.ts",
+      `import { Effect, Match, Predicate } from "effect";
+const ready = state._tag === "Ready";
+const pending = "Ready" != state['_tag'];
+switch (state._tag) { case "Ready": break; }
+const valid = Predicate.isTagged(state, "Ready");
+const handled = Effect.catch((error) => error._tag === "Missing" ? recover : fail);
+const label = state._tag + "!";
+const unrelated = state.status === "Ready";
+const follow = Effect.catch((error) => {
+  const later = () => error._tag !== "Retry";
+  return recover;
+});`,
+    );
+    yield* write("plain.ts", 'import { state } from "other"; const ok = state._tag === "Ready";');
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(
+      Array.map(findings(report), ({ file, line, rule }) => [file, line, rule]),
+      [
+        ["tags.ts", 2, "no-manual-tag-comparison"],
+        ["tags.ts", 3, "no-manual-tag-comparison"],
+        ["tags.ts", 4, "no-manual-tag-comparison"],
+        ["tags.ts", 10, "no-manual-tag-comparison"],
+      ],
+    );
+  }),
+);
+
+check(
   "a syntax error is incomplete without losing findings from other files",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();

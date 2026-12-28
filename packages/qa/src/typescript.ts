@@ -10,6 +10,7 @@ const policy = new URL("../policy/typescript", import.meta.url);
 
 const AdvisoryRule = Schema.Literals([
   "no-explicit-any",
+  "no-manual-tag-comparison",
   "no-non-null-assertion",
   "throw-in-effect-gen",
 ]);
