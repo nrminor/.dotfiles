@@ -1,0 +1,9 @@
+id: task
+language: just
+severity: hint
+rule:
+  kind: identifier
+  inside:
+    field: name
+    kind: recipe_header
+    not: { has: { kind: parameters } }

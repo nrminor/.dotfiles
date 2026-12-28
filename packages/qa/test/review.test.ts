@@ -896,6 +896,7 @@ check(
   "root recipes are candidates, not instructions to evaluate includes, variables or commands",
   Effect.gen(function* () {
     const { root, write, join, fs } = yield* checkout();
+    yield* write("sgconfig.yml", "not: valid: ast-grep configuration");
     yield* write(
       "Makefile",
       `marker := $(shell touch ran)
@@ -908,8 +909,9 @@ verify:
 endef
 ci:
 endef
-check: lint
+check test: lint
 \ttouch ran
+verify$(SUFFIX): lint
 lint::
 \t@echo test:
 `,
@@ -934,7 +936,7 @@ test required:
     const report = yield* QA.review(root);
     assert.deepEqual(report.repository, [
       { source: "justfile", names: ["check", "lint"] },
-      { source: "Makefile", names: ["check", "lint"] },
+      { source: "Makefile", names: ["check", "lint", "test"] },
     ]);
     assert.deepEqual(findings(report), []);
     const ran = yield* fs.exists(join(root, "ran"));
@@ -954,6 +956,21 @@ check(
     assert.match(result.stdout, /Task discovery \(GNUmakefile\): Failed · .*1 MiB/);
     assert.match(result.stdout, /Repository task candidates · not run\n  \.justfile: verify\n/);
     assert.match(result.stdout, /0 advisory findings · incomplete/);
+  }),
+);
+
+check(
+  "incomplete recipe trees keep other discoveries without echoing source",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write("justfile", "check:\n    true\nbad := 'private-token\n");
+    yield* write("Makefile", "test: lint\n\ttrue\n");
+
+    const result = yield* runCli(root);
+    assert.equal(result.code, 2, result.stderr);
+    assert.match(result.stdout, /Task discovery \(justfile\): Failed · Incomplete syntax tree/);
+    assert.match(result.stdout, /Makefile: test/);
+    assert.doesNotMatch(result.stdout, /private-token|justfile: check/);
   }),
 );
 

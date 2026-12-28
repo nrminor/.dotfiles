@@ -1,0 +1,39 @@
+#!/usr/bin/env nu
+#MISE description="Build QA's pinned Make and Just parsers (requires tree-sitter and a C compiler)"
+
+# Build the published parser sources, never a grammar or build script from the reviewed checkout.
+def install [cache: path, name: string, owner: string, revision: string, sha256: string] {
+  let work = mktemp --directory --tmpdir-path $cache build.XXXXXX
+  try {
+    let archive = $work | path join source.tar.gz
+    let url = $'https://codeload.github.com/($owner)/tree-sitter-($name)/tar.gz/($revision)'
+    ^curl --fail --location --silent --show-error --max-time 120 --output $archive $url
+    if (open --raw $archive | hash sha256) != $sha256 {
+      error make {msg: $'Checksum mismatch for the ($name) grammar.'}
+    }
+    ^tar -xzf $archive -C $work
+    let source = $work | path join $'tree-sitter-($name)-($revision)'
+    let library = $work | path join parser.so
+    ^tree-sitter build --output $library $source
+
+    let config = $work | path join sgconfig.yml
+    let grammar = {libraryPath: parser.so, extensions: [$name]}
+    {ruleDirs: [], customLanguages: {($name): $grammar}} | to yaml | save $config
+
+    let directory = $cache | path join $name
+    mkdir $directory
+    mv --force $library $directory
+    mv --force $config $directory
+  } catch {|err|
+    rm --recursive --force $work
+    error make {msg: $err.msg}
+  }
+  rm --recursive --force $work
+}
+
+def main [] {
+  let cache = $env.MISE_PROJECT_ROOT | path join packages/qa/node_modules/.cache/pi-qa
+  mkdir $cache
+  install $cache make grammar-grove 'ae8a7c718e8ad0d57a9c1fab4d79be019ed37773' '85c7ebeb90196747dd1ae3a356a8f0d75097202daaa3bebb2650695e23d7969b'
+  install $cache just casey '5685543a6e64f66335e25518c9ae8ffa1dae3d01' '80796f469a8456e75e11f430bbfe1299caaea92bce9784b4b6b6f2165b8b9a36'
+}

@@ -28,7 +28,7 @@ const qa = Command.make(
 ).pipe(
   Command.withDescription(
     "Review changed Rust and TypeScript lines in a jj or Git checkout. " +
-      "Look for common mise, just and make checks without running them (mise TOML needs Taplo). " +
+      "Look for common checks without running them. Use Taplo for mise TOML and QA's pinned grammars for just and make. " +
       "Exit 0: no personal findings, 1: advisory findings, 2: incomplete or invalid request.",
   ),
 );

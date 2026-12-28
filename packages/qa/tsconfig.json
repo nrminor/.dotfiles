@@ -139,7 +139,7 @@
             }
           },
           {
-            "include": ["src/process.ts", "src/rust.ts", "src/typescript.ts"],
+            "include": ["src/process.ts", "src/recipes.ts", "src/rust.ts", "src/typescript.ts"],
             "options": {
               "allowedUnstableApis": [
                 "effect/FileSystem#FileSystem",

@@ -1,0 +1,6 @@
+id: task
+language: make
+severity: hint
+rule:
+  kind: word
+  inside: { kind: targets }

@@ -1,5 +1,5 @@
 #!/usr/bin/env nu
-#MISE description="Lint, typecheck and test QA (--setup prepares the pinned strict Effect checker)"
+#MISE description="Lint, typecheck and test QA (--setup prepares the checker and grammars)"
 
 # Keep the template's lint plugins and compiler isolated from Pi and the reviewed project.
 const revision = 'd00f0907d1d89ad366594e2ea2640b2a12d9783d'
@@ -50,7 +50,10 @@ def main [--setup] {
   let base = $env.XDG_CACHE_HOME? | default ($nu.home-dir | path join .cache)
   let cache = $base | path join pi-qa
   let template = $cache | path join $revision
-  if $setup and not ($template | path exists) { prepare $cache }
+  if $setup {
+    if not ($template | path exists) { prepare $cache }
+    ^nu --no-config-file ($env.MISE_PROJECT_ROOT | path join .mise/tasks/deps/qa-grammars)
+  }
   let modules = $template | path join node_modules
   let bin = $modules | path join .bin
   if not ($bin | path join effect-tsgo | path exists) {
