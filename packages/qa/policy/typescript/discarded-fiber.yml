@@ -1,0 +1,39 @@
+id: discarded-fiber
+language: TypeScript
+severity: warning
+message: Keep the fiber handle to join or interrupt it, or use forkChild or forkScoped for automatic cleanup.
+utils:
+  discarded-yield:
+    kind: yield_expression
+    regex: '^yield\s*\*'
+    inside: { kind: expression_statement }
+  # A later step can still join or interrupt the returned fiber.
+  last-in-pipe:
+    nthChild:
+      position: 1
+      reverse: true
+      ofRule:
+        not: { kind: comment }
+    inside:
+      kind: arguments
+      inside:
+        kind: call_expression
+        has: { field: function, regex: '(^|\.)pipe$' }
+        inside: { matches: discarded-yield }
+rule:
+  kind: member_expression
+  any:
+    - pattern: Effect.runFork
+      inside:
+        kind: call_expression
+        field: function
+        inside: { kind: expression_statement }
+    - pattern: Effect.forkDetach
+      any:
+        - matches: last-in-pipe
+        - inside:
+            kind: call_expression
+            field: function
+            any:
+              - matches: last-in-pipe
+              - inside: { matches: discarded-yield }

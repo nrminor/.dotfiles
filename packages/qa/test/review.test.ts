@@ -378,6 +378,41 @@ const unrelatedTry = Effect.try(() => parse());`,
 );
 
 check(
+  "Effect: report discarded detached fibers, not scoped forks or retained handles",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "fibers.ts",
+      `import { Effect, Fiber, pipe } from "effect";
+Effect.runFork(worker);
+const tracked = Effect.runFork(worker);
+const go = Effect.gen(function* () {
+  yield* Effect.forkDetach(worker);
+  yield* worker.pipe(
+    Effect.forkDetach, // detached
+  );
+  yield* pipe(worker, Effect.forkDetach({ startImmediately: true }));
+  const owned = yield* Effect.forkDetach(worker);
+  yield* Fiber.join(owned);
+  yield* worker.pipe(Effect.forkDetach, Effect.flatMap(Fiber.join));
+  yield* Effect.forkScoped(worker);
+  yield* Effect.forkChild(worker);
+  yield* Effect.forkIn(worker, scope);
+  return yield* Effect.forkDetach(worker);
+});`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(locations(report), [
+      "fibers.ts:2 discarded-fiber",
+      "fibers.ts:5 discarded-fiber",
+      "fibers.ts:7 discarded-fiber",
+      "fibers.ts:9 discarded-fiber",
+    ]);
+  }),
+);
+
+check(
   "a syntax error is incomplete without losing findings from other files",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();

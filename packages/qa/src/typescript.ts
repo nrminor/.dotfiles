@@ -17,6 +17,7 @@ const Syntax = Schema.Literals([
 ]);
 
 const EffectCall = Schema.Literals([
+  "discarded-fiber",
   "effect-try-without-catch",
   "global-error-in-effect-failure",
   "throw-in-effect-gen",
