@@ -1,9 +1,8 @@
-import { Array, Effect, FileSystem, Option, Path, Record, Schema } from "effect";
-import { ChildProcess } from "effect/process";
+import { Array, Effect, FileSystem, Path, Schema } from "effect";
 import * as Check from "./check.ts";
-import * as Process from "./process.ts";
+import * as Mise from "./mise.ts";
 
-const Source = Schema.Literals(["mise.toml", ".mise.toml"]);
+const Source = Schema.Literals(["mise.toml", ".mise.toml", ...Mise.directories.literals]);
 
 // Only report conventional entry points, never arbitrary commands or descriptions.
 const Task = Schema.Literals([
@@ -25,46 +24,30 @@ export const Candidates = Schema.Struct({
   names: Schema.NonEmptyArray(Task),
 });
 
-const decodeConfig = Schema.decodeOption(
-  Schema.fromJsonString(
-    Schema.Struct({ tasks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)) }),
-  ),
-);
-
 const inspect = Effect.fnUntraced(function* (root: string, source: typeof Source.Type) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const file = path.join(root, source);
+
+  if (Schema.is(Mise.directories)(source)) return yield* Mise.fileTasks(file, Task.literals);
+
   const info = yield* fs.lstat(file);
 
   if (info.type !== "File" || info.size > 1024 * 1024) {
     return yield* new Check.Failure({ message: "Expected a regular task file up to 1 MiB." });
   }
 
-  // Parse stdin, not the project. Even listing tasks through the runner can evaluate code.
-  const { code, stdout } = yield* Process.capture(
-    ChildProcess.make("taplo", ["get", "-o", "json"], { stdin: fs.stream(file) }),
-  );
-
-  if (code !== 0) {
-    return yield* new Check.Failure({ message: "Taplo could not parse the task file." });
-  }
-
-  // Parser diagnostics may contain secrets from unrelated configuration.
-  const config = decodeConfig(stdout);
-
-  if (Option.isNone(config)) {
-    return yield* new Check.Failure({ message: "Expected a TOML tasks table." });
-  }
-
-  return Record.keys(config.value.tasks ?? {});
+  return yield* Mise.configured(file);
 });
 
 export const discover = Effect.fn("qa.discoverTasks")(
   function* (root: string) {
     const fs = yield* FileSystem.FileSystem;
     const files = yield* fs.readDirectory(root);
-    const sources = Array.filter(Source.literals, (source) => Array.contains(files, source));
+
+    const sources = Array.filter(Source.literals, (source) =>
+      Array.some(files, (name) => source === name || source.startsWith(name + "/")),
+    );
 
     const [groups, failures] = yield* Effect.partition(
       sources,

@@ -122,7 +122,24 @@
             }
           },
           {
-            "include": ["src/process.ts", "src/repository.ts", "src/rust.ts", "src/typescript.ts"],
+            "include": ["src/mise.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/FileSystem#DirectoryEntry",
+                "effect/FileSystem#FileSystem",
+                "effect/Path#Path",
+                "effect/process/ChildProcess#make"
+              ]
+            }
+          },
+          {
+            "include": ["src/repository.ts"],
+            "options": {
+              "allowedUnstableApis": ["effect/FileSystem#FileSystem", "effect/Path#Path"]
+            }
+          },
+          {
+            "include": ["src/process.ts", "src/rust.ts", "src/typescript.ts"],
             "options": {
               "allowedUnstableApis": [
                 "effect/FileSystem#FileSystem",

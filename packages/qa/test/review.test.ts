@@ -845,6 +845,54 @@ check(
 );
 
 check(
+  "mise file tasks use executable names, namespaces and defaults without reading script bodies",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* checkout();
+    yield* fs.makeDirectory(join(root, ".mise/tasks/check"), { recursive: true });
+    yield* fs.makeDirectory(join(root, "mise-tasks"));
+
+    const scripts = [
+      ".mise/tasks/check/_default.sh",
+      ".mise/tasks/check/fast",
+      "mise-tasks/lint.nu",
+    ];
+
+    yield* Effect.forEach(scripts, (file) =>
+      write(file, "#!/bin/sh\ntouch ran\n").pipe(Effect.andThen(fs.chmod(join(root, file), 0o755))),
+    );
+    yield* write(".mise/tasks/test", "not executable");
+    yield* write("mise.toml", '[tasks]\ntest = "touch ran"');
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(report.repository, [
+      { source: "mise.toml", names: ["test"] },
+      { source: ".mise/tasks", names: ["check", "check:fast"] },
+      { source: "mise-tasks", names: ["lint"] },
+    ]);
+    assert.deepEqual(findings(report), []);
+    const ran = yield* fs.exists(join(root, "ran"));
+    assert.equal(ran, false);
+  }),
+);
+
+check(
+  "an indirect mise directory cannot supply checks or hide other task sources",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* checkout();
+    yield* write("src/check", "#!/bin/sh\nexit 0\n");
+    yield* fs.chmod(join(root, "src/check"), 0o755);
+    yield* fs.symlink(join(root, "src"), join(root, "mise-tasks"));
+    yield* write(".mise.toml", '[tasks]\nci = "touch ran"');
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(report.repository, [{ source: ".mise.toml", names: ["ci"] }]);
+    const summary = Format.summarize(report);
+    assert.equal(summary.incomplete, true);
+    assert.match(summary.text, /Task discovery \(mise-tasks\): Failed · .*indirect/);
+  }),
+);
+
+check(
   "no applicable lines and unavailable checks are distinct",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();
