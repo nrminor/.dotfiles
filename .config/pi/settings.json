@@ -22,7 +22,8 @@
     "npm:pi-lens@4.8.0",
     "npm:pi-context-view@0.10.0",
     "npm:pi-async-compaction@0.2.1",
-    "~/.dotfiles/.config/pi/extensions/rex/editor.ts"
+    "~/.dotfiles/.config/pi/extensions/rex/editor.ts",
+    "npm:@soulwaxx/pi-skill-autocomplete@0.1.6"
   ],
   "theme": "catppuccin-latte/catppuccin-macchiato",
   "lastChangelogVersion": "1.12.0",
