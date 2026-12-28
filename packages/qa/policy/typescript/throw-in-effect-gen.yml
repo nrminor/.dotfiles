@@ -2,20 +2,35 @@ id: throw-in-effect-gen
 language: TypeScript
 severity: warning
 message: A throw becomes a defect. Return yield* Effect.fail(error) for an expected failure.
+utils:
+  caught-body:
+    kind: statement_block
+    inside:
+      kind: try_statement
+      field: body
+      has:
+        kind: catch_clause
 rule:
   kind: throw_statement
   all:
     - inside:
-        kind: statement_block
+        kind: generator_function
+        stopBy:
+          any:
+            - matches: caught-body
+            - kind: arrow_function
+            - kind: function_declaration
+            - kind: function_expression
+            - kind: method_definition
+            - kind: generator_function
+            - kind: generator_function_declaration
         inside:
-          kind: generator_function
+          kind: arguments
           inside:
-            kind: arguments
-            inside:
-              kind: call_expression
-              has:
-                field: function
-                regex: '^Effect\.(gen|fn|fnUntraced)(\(.*\))?$'
+            kind: call_expression
+            has:
+              field: function
+              regex: '^Effect\.(gen|fn|fnUntraced)(\(.*\))?$'
     - inside:
         kind: program
         stopBy: end

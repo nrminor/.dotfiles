@@ -183,7 +183,7 @@ function present(x: unknown) { if (!x) return; return String(x); }`,
 );
 
 check(
-  "Effect: direct generator throws only, not ordinary helpers, callbacks, catches or lookalikes",
+  "Effect: report generator throws but not helpers, local catches or lookalikes",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();
     yield* write(
@@ -207,6 +207,52 @@ const a = Effect.gen(function* () { throw new Error(); });`,
       [
         ["effect.ts", 2, "throw-in-effect-gen"],
         ["effect.ts", 3, "throw-in-effect-gen"],
+      ],
+    );
+  }),
+);
+
+check(
+  "Effect: follow nested control flow until a local handler or a different function takes over",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "flow.tsx",
+      `import { Effect } from "effect";
+const run = Effect.fnUntraced(function* (ready: boolean) {
+  if (!ready) {
+    for (;;) { throw new Error("loop"); }
+  }
+  if (ready) throw new Error("branch");
+  try { if (ready) throw new Error("handled"); }
+  catch (cause) { throw cause; }
+  try { throw new Error("escapes"); } finally { cleanup(); }
+  try { runTask(); } catch { recover(); } finally { throw new Error("cleanup"); }
+  const callback = () => { if (ready) throw new Error("later"); };
+  function helper() { throw new Error("helper"); }
+  const obj = { get value() { throw new Error("getter"); } };
+  function* other() { throw new Error("plain generator"); }
+  try {
+    return Effect.gen(function* () { if (ready) throw new Error("inner"); });
+  } catch { return yield* Effect.fail("expected"); }
+});
+const other = Effect.fn("load")(function* () {
+  if (ready) return yield* Effect.fail("expected");
+  switch (code) { case 1: throw new Error("unexpected"); }
+});`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(
+      Array.map(findings(report), ({ line, rule }) => [line, rule]),
+      [
+        [4, "throw-in-effect-gen"],
+        [6, "throw-in-effect-gen"],
+        [8, "throw-in-effect-gen"],
+        [9, "throw-in-effect-gen"],
+        [10, "throw-in-effect-gen"],
+        [16, "throw-in-effect-gen"],
+        [21, "throw-in-effect-gen"],
       ],
     );
   }),
