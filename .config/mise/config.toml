@@ -37,7 +37,7 @@ PI_LENS_DISABLE_TOOL_INSTALL = "1"
 "~/.pi/agent/npm/pnpm-workspace.yaml" = { source = "~/.dotfiles/.config/pi/pnpm.yaml" }
 "~/.pi/agent/npm/pi-pretty.patch" = { source = "~/.dotfiles/.config/pi/pi-pretty.patch" }
 "~/.pi/agent/pi-pretty.json" = { source = "~/.dotfiles/.config/pi/pi-pretty.json" }
-"~/.pi-lens/config.json" = { source = "~/.dotfiles/.config/pi/pi-lens.json" }
+"~/.pi-lens/config.json" = { source = "~/.dotfiles/.config/pi/pi-lens.global.json" }
 "~/.pi/agent/extensions/mpl" = { source = "~/.dotfiles/.config/pi/extensions/mpl", mode = "symlink" }
 
 # Shell entrypoints
