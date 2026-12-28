@@ -43,6 +43,20 @@ export function promptEdit(ctx: Plugin.Context, block: string) {
   })
 }
 
+const isCompletedReview = Schema.is(Schema.Struct({
+  tool: Schema.Literal("rex_review"),
+  status: Schema.Literal("completed"),
+  metadata: Schema.Struct({ rexReview: Schema.String }),
+}))
+
+// Code Mode reports one success for the whole batch. Never guess between reviews.
+function reviewRequest(metadata?: Record<string, unknown>) {
+  const calls = metadata?.toolCalls
+  if (!Array.isArray(calls)) return metadata?.rexReview
+  const reviews = calls.filter(isCompletedReview)
+  if (reviews.length === 1) return reviews[0].metadata.rexReview
+}
+
 // Match a local prompt submission, not merely an open session: iOS shares the server.
 export function listenForReviews(ctx: Plugin.Context, block: string, scope: Scope.Scope, launch = openReview) {
   const runReview = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(scope)))
@@ -64,9 +78,10 @@ export function listenForReviews(ctx: Plugin.Context, block: string, scope: Scop
     submission = undefined
   })
   const offTool = ctx.data.on("session.tool.success", ({ data, location }) => {
-    const request = data.metadata?.rexReview
     const sessionID = data.sessionID
-    if (typeof request !== "string" || origin !== sessionID || promptLocation(ctx) !== sessionID) return
+    if (origin !== sessionID || promptLocation(ctx) !== sessionID) return
+    const request = reviewRequest(data.metadata)
+    if (typeof request !== "string") return
     const session = ctx.data.session.get(sessionID)
     if (!session || session.parentID) return
     origin = undefined

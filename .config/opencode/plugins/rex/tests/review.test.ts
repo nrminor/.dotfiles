@@ -34,15 +34,25 @@ test("only fresh local drafts return; stale, external and advisory reviews canno
   assert.match(feedback(address, "slug", [{ ...draft, author: "advisor" }], now, true)!, /^Discuss only/)
 })
 
+const target = { revisions: "first::last", mode: "discuss" }
+const direct = { rexReview: JSON.stringify(target) }
+const review = { tool: "rex_review", status: "completed", metadata: direct }
+
 test("only the submitting Rex TUI opens once and queues to the origin, leaving the draft alone", () =>
-  Effect.runPromise(Effect.scoped(Effect.gen(function* () {
+  checkHandoff(direct))
+
+test("Code Mode forwards the completed review among other tool calls", () =>
+  checkHandoff({ toolCalls: [{ tool: "shell", status: "completed" }, review], truncated: false }))
+
+function checkHandoff(metadata: object) {
+  return Effect.runPromise(Effect.scoped(Effect.gen(function* () {
     const events = new EventEmitter()
     const keyInput = new EventEmitter()
     const editor = { plainText: "implement this" }
     const done = yield* Deferred.make<string>()
     const delivered = yield* Deferred.make<unknown>()
     let route = "first"
-    let launches = 0
+    const launches: unknown[] = []
     const ctx = {
       renderer: { keyInput, currentFocusedEditor: editor },
       data: {
@@ -56,29 +66,36 @@ test("only the submitting Rex TUI opens once and queues to the origin, leaving t
       ui: { router: { current: () => ({ type: "session", sessionID: route }) } },
       client: { session: { prompt: (input: unknown) => Effect.runPromise(Deferred.succeed(delivered, input)) } },
     } as unknown as Plugin.Context
-    const stop = listenForReviews(ctx, "block:test", yield* Effect.scope, () => {
-      launches++
+    const stop = listenForReviews(ctx, "block:test", yield* Effect.scope, input => {
+      launches.push(input)
       return Deferred.await(done)
     })
     const submit = () => events.emit("session.inbox.enqueued", { data: {
       sessionID: "first", item: { type: "user", payload: { text: "implement this" } },
     } })
-    const request = () => events.emit("session.tool.success", { data: {
-      sessionID: "first", metadata: { rexReview: "{}" },
+    const request = (metadata: object) => events.emit("session.tool.success", { data: {
+      sessionID: "first", metadata,
     } })
     submit()
-    request()
-    assert.equal(launches, 0)
+    request(metadata)
+    yield* Effect.yieldNow
+    assert.deepEqual(launches, [])
     keyInput.emit("keypress", { name: "return" })
     submit()
-    request()
-    request()
+    request({ toolCalls: [{ ...review, tool: "other" }] })
+    request({ toolCalls: [{ ...review, status: "failed" }] })
+    request({ toolCalls: [review, review] })
     yield* Effect.yieldNow
-    assert.equal(launches, 1)
+    assert.deepEqual(launches, [])
+    request(metadata)
+    request(metadata)
+    yield* Effect.yieldNow
+    assert.deepEqual(launches, [target])
     route = "second"
     editor.plainText = "unsent draft"
     yield* Deferred.succeed(done, "feedback")
     assert.deepEqual(yield* Deferred.await(delivered), { sessionID: "first", text: "feedback", delivery: "queue" })
     assert.equal(editor.plainText, "unsent draft")
     stop()
-  })).pipe(Effect.timeout("3 seconds"))))
+  })).pipe(Effect.timeout("3 seconds")))
+}
