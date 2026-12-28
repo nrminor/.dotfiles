@@ -1,0 +1,28 @@
+id: no-chained-type-assertions
+language: TypeScript
+severity: warning
+message: Parse or narrow the value instead of chaining type assertions.
+utils:
+  # Parentheses do not break a chain, but other expressions do.
+  non-const:
+    kind: as_expression
+    not:
+      has: { regex: ^const$ }
+rule:
+  kind: as_expression
+  has:
+    kind: as_expression
+    stopBy:
+      not: { kind: parenthesized_expression }
+  any:
+    - matches: non-const
+    - has:
+        matches: non-const
+        stopBy:
+          not: { kind: parenthesized_expression }
+  # Only report the outermost cast.
+  not:
+    inside:
+      kind: as_expression
+      stopBy:
+        not: { kind: parenthesized_expression }

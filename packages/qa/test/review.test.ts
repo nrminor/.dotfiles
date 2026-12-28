@@ -70,6 +70,13 @@ const findings = (report: QA.ReviewReport) => {
   );
 };
 
+const locations = (report: QA.ReviewReport) =>
+  pipe(
+    findings(report),
+    Array.map(({ file, line, rule }) => `${file}:${line} ${rule}`),
+    Array.sort(Order.String),
+  );
+
 void test("reporting sorts findings, preserves partial results and strips terminal escapes", () => {
   const later = new Check.Finding({ file: "src/a.ts", line: 10, rule: "a", message: "Later" });
   const earlier = new Check.Finding({ file: "src/a.ts", line: 2, rule: "b", message: "Earlier" });
@@ -149,18 +156,11 @@ check(
     yield* write("src/with space.ts", `${existing}const x = get()!;\ntype New = any;\n`);
     yield* write("view.tsx", "const view = (p: any) => <span>{p.x}</span>;\n");
     const report = yield* QA.review(join(root, "src"));
-    assert.deepEqual(
-      pipe(
-        findings(report),
-        Array.map((finding) => `${finding.file}:${finding.line} ${finding.rule}`),
-        Array.sort(Order.String),
-      ),
-      [
-        "src/with space.ts:2 no-non-null-assertion",
-        "src/with space.ts:3 no-explicit-any",
-        "view.tsx:1 no-explicit-any",
-      ],
-    );
+    assert.deepEqual(locations(report), [
+      "src/with space.ts:2 no-non-null-assertion",
+      "src/with space.ts:3 no-explicit-any",
+      "view.tsx:1 no-explicit-any",
+    ]);
   }),
 );
 
@@ -289,6 +289,46 @@ const follow = Effect.catch((error) => {
         ["tags.ts", 10, "no-manual-tag-comparison"],
       ],
     );
+  }),
+);
+
+check(
+  "TypeScript: flag chained assertions once, including a new cast after an unchanged object",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+
+    const original = `const props = {
+  value: 42,
+} as unknown;
+const item = load()
+  .value;
+`;
+
+    yield* write("props.tsx", original);
+    yield* commitBaseline(root);
+    yield* write(
+      "props.tsx",
+      original.replace("unknown;", "unknown as Props;").replace(".value;", ".value!;"),
+    );
+    yield* write(
+      "casts.ts",
+      `const bad = raw as unknown as User;
+const nested = ((raw as Input)) as Output;
+const long = raw as First as Second as Third;
+const one = raw as User;
+const literal = ({ name: "A" } as const) as const;
+const checked = { name: raw as string } satisfies User;
+const other = { name: raw as string } as User;`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(locations(report), [
+      "casts.ts:1 no-chained-type-assertions",
+      "casts.ts:2 no-chained-type-assertions",
+      "casts.ts:3 no-chained-type-assertions",
+      "props.tsx:3 no-chained-type-assertions",
+      "props.tsx:5 no-non-null-assertion",
+    ]);
   }),
 );
 

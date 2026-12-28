@@ -8,21 +8,23 @@ type TypeScriptChange = typeof Changes.SourceChange.cases.TypeScript.Type;
 
 const policy = new URL("../policy/typescript", import.meta.url);
 
+const Assertion = Schema.Literals(["no-chained-type-assertions", "no-non-null-assertion"]);
+
 const AdvisoryRule = Schema.Literals([
+  ...Assertion.literals,
   "no-explicit-any",
   "no-manual-tag-comparison",
-  "no-non-null-assertion",
   "throw-in-effect-gen",
 ]);
 
 const Rule = Schema.Literals(["parse-error", ...AdvisoryRule.literals]);
 
+const Position = Schema.Struct({ line: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) });
+
 const AstMatch = Schema.Struct({
   ruleId: Rule,
   message: Schema.NonEmptyString,
-  range: Schema.Struct({
-    start: Schema.Struct({ line: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) }),
-  }),
+  range: Schema.Struct({ start: Position, end: Position }),
 });
 
 const decodeMatches = Schema.decodeEffect(Schema.fromJsonString(Schema.Array(AstMatch)));
@@ -42,7 +44,8 @@ const scan = Effect.fnUntraced(function* (root: string, rules: string, change: T
   const matches = yield* decodeMatches(output);
 
   const [diagnostics, errors] = Array.partition(matches, ({ ruleId, message, range }) => {
-    const line = range.start.line + 1;
+    // The asserted expression may start many lines before its final cast or postfix !.
+    const line = (Schema.is(Assertion)(ruleId) ? range.end : range.start).line + 1;
     const file = change.file;
 
     return Match.value(ruleId).pipe(
