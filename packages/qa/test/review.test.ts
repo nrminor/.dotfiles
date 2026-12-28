@@ -158,8 +158,13 @@ check(
     yield* git(root, "add", ".");
     yield* write("src/with space.ts", `${existing}const x = get()!;\ntype New = any;\n`);
     yield* write("view.tsx", "const view = (p: any) => <span>{p.x}</span>;\n");
+    yield* write("module.cts", "type Cjs = any;");
+    yield* write("module.mts", "type Esm = any;");
+    yield* write("ignore.ts.bak", "type Backup = any;");
     const report = yield* QA.review(join(root, "src"));
     assert.deepEqual(locations(report), [
+      "module.cts:1 no-explicit-any",
+      "module.mts:1 no-explicit-any",
       "src/with space.ts:2 no-non-null-assertion",
       "src/with space.ts:3 no-explicit-any",
       "view.tsx:1 no-explicit-any",
@@ -911,6 +916,8 @@ check(
       ".mise/tasks/check/_default.sh",
       ".mise/tasks/check/fast",
       "mise-tasks/lint.nu",
+      "mise-tasks/verify.txt",
+      "mise-tasks/ci.backup.sh",
     ];
 
     yield* Effect.forEach(scripts, (file) =>

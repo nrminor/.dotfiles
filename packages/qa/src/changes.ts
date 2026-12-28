@@ -50,9 +50,8 @@ const sourceChange = (file: string, edits: typeof Edits.Type) =>
     Match.when(String.endsWith(".tsx"), () =>
       SourceChange.cases.TypeScript.make({ file, edits, dialect: "Tsx" }),
     ),
-    Match.when(
-      (path) => /\.[cm]?ts$/.test(path),
-      () => SourceChange.cases.TypeScript.make({ file, edits, dialect: "TypeScript" }),
+    Match.whenOr(String.endsWith(".ts"), String.endsWith(".mts"), String.endsWith(".cts"), () =>
+      SourceChange.cases.TypeScript.make({ file, edits, dialect: "TypeScript" }),
     ),
     Match.option,
   );

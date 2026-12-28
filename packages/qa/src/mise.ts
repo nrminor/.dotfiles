@@ -39,20 +39,41 @@ export const directories = Schema.Literals([
   ".config/mise/tasks",
 ]);
 
-// Recognize common script extensions without turning a file like check.txt into check.
-const taskName = (namespace: string, file: string) => {
-  const stem = file.replace(/\.(?:sh|bash|zsh|fish|nu|py|js|ts|pl|rb|ps1)$/, "");
+// An executable check.txt is a task named check.txt, not check.
+const extensions = [
+  ".sh",
+  ".bash",
+  ".zsh",
+  ".fish",
+  ".nu",
+  ".py",
+  ".js",
+  ".ts",
+  ".pl",
+  ".rb",
+  ".ps1",
+];
 
+const taskName = (namespace: string, stem: string) => {
   if (!namespace) return stem;
 
   return stem === "_default" ? namespace : `${namespace}:${stem}`;
 };
 
-const scripts = (entries: ReadonlyArray<FileSystem.DirectoryEntry>, namespace = "") =>
+const scripts = (
+  path: Path.Path,
+  entries: ReadonlyArray<FileSystem.DirectoryEntry>,
+  namespace = "",
+) =>
   pipe(
     entries,
     Array.filter((entry) => entry.type === "File"),
-    Array.map(({ name }) => ({ namespace, file: name, task: taskName(namespace, name) })),
+    Array.map(({ name: file }) => {
+      const { name, ext } = path.parse(file);
+      const stem = Array.contains(extensions, ext) ? name : file;
+
+      return { namespace, file, task: taskName(namespace, stem) };
+    }),
   );
 
 export const fileTasks = Effect.fnUntraced(function* (
@@ -84,11 +105,11 @@ export const fileTasks = Effect.fnUntraced(function* (
   const nested = yield* Effect.forEach(folders, ({ name }) =>
     fs
       .readDirectoryEntries(path.join(directory, name))
-      .pipe(Effect.map((files) => scripts(files, name))),
+      .pipe(Effect.map((files) => scripts(path, files, name))),
   );
 
   const matches = pipe(
-    scripts(entries),
+    scripts(path, entries),
     Array.appendAll(Array.flatten(nested)),
     Array.filter(({ task }) => Array.contains(tasks, task)),
   );

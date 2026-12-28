@@ -97,7 +97,7 @@ export const review = Effect.fn("qa.reviewTypeScript")(function* (
   // ast-grep takes the stdin grammar from each YAML document, not the source filename.
   const rules = {
     TypeScript: typescript,
-    Tsx: typescript.replaceAll(/^language: TypeScript$/gm, "language: Tsx"),
+    Tsx: typescript.replaceAll("\nlanguage: TypeScript", "\nlanguage: Tsx"),
   };
 
   const results = yield* Effect.forEach(

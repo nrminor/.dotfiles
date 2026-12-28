@@ -1,4 +1,15 @@
-import { Array, Effect, FileSystem, HashMap, Match, Option, Path, Record, Schema } from "effect";
+import {
+  Array,
+  Effect,
+  FileSystem,
+  HashMap,
+  Match,
+  Option,
+  Path,
+  Record,
+  Schema,
+  String,
+} from "effect";
 import { ChildProcess } from "effect/process";
 import * as Changes from "./changes.ts";
 import * as Check from "./check.ts";
@@ -55,7 +66,7 @@ type LocateSource = (filename: string) => Option.Option<RustChange>;
 const lastRelevantLine = (code: typeof rule.Type, span: typeof Span.Type) =>
   Match.value(code).pipe(
     Match.when("clippy::fn_params_excessive_bools", () =>
-      Array.findFirstIndex(span.text, ({ text }) => text.replace(/\/\/.*/, "").includes("{")).pipe(
+      Array.findFirstIndex(span.text, ({ text }) => String.split(text, "//")[0].includes("{")).pipe(
         Option.match({
           onSome: (index) => span.line_start + index,
           onNone: () => span.line_end,
