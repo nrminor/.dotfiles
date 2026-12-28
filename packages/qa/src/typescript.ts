@@ -20,6 +20,7 @@ const EffectCall = Schema.Literals([
   "discarded-fiber",
   "effect-try-without-catch",
   "global-error-in-effect-failure",
+  "no-unbounded-retry",
   "throw-in-effect-gen",
 ]);
 

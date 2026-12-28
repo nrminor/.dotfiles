@@ -1,0 +1,100 @@
+id: no-unbounded-retry
+language: TypeScript
+severity: warning
+message: Bound retries with times, Schedule.upTo or a timeout around the whole retry.
+utils:
+  timeout:
+    kind: call_expression
+    has: { field: function, regex: '^Effect\.timeout(Option|OrElse)?$' }
+  pipe:
+    kind: call_expression
+    has: { field: function, regex: '(^|\.)pipe$' }
+  before-timeout:
+    precedes: { matches: timeout, stopBy: end }
+    inside:
+      kind: arguments
+      inside:
+        any:
+          - matches: pipe
+          - kind: call_expression
+            has: { field: function, regex: '^Effect\.fn(Untraced)?(\(.*\))?$' }
+  # Follow a pipeline through .pipe(...) chains but not through callbacks.
+  enclosing-timeout:
+    inside:
+      stopBy:
+        not:
+          any:
+            - kind: arguments
+            - kind: parenthesized_expression
+            - kind: member_expression
+            - matches: pipe
+      any:
+        - matches: timeout
+        - all: [{ matches: pipe }, { matches: before-timeout }]
+        - kind: member_expression
+          inside:
+            matches: pipe
+            has:
+              field: arguments
+              has: { matches: timeout }
+  retry-args:
+    kind: arguments
+    inside:
+      kind: call_expression
+      has: { field: function, regex: '^Effect\.retry(OrElse)?$' }
+      not:
+        any:
+          # A timeout before the retry bounds just one attempt.
+          - matches: before-timeout
+          - matches: enclosing-timeout
+  retry-options:
+    kind: object
+    inside: { matches: retry-args }
+    # A spread or computed key might supply the attempt limit.
+    not:
+      has:
+        any:
+          - kind: spread_element
+          - kind: shorthand_property_identifier
+            regex: ^times$
+          - kind: pair
+            has:
+              field: key
+              any:
+                - kind: computed_property_name
+                - regex: ^["']?times["']?$
+  schedule-import:
+    kind: import_statement
+    not:
+      regex: '^import\s+type\b'
+    any:
+      - all:
+          - has: { field: source, regex: '^["'']effect["'']$' }
+          - has: { kind: import_specifier, regex: ^Schedule$, stopBy: end }
+      - all:
+          - has: { field: source, regex: '^["'']effect/Schedule["'']$' }
+          - has:
+              kind: namespace_import
+              stopBy: end
+              has: { regex: ^Schedule$ }
+rule:
+  all:
+    - any:
+        - pattern: Schedule.forever
+        - kind: call_expression
+          has:
+            field: function
+            regex: '^Schedule\.(spaced|fixed|exponential|fibonacci|windowed|cron)$'
+    - any:
+        - inside: { matches: retry-args }
+        - inside:
+            kind: pair
+            field: value
+            has:
+              field: key
+              regex: ^["']?schedule["']?$
+            inside: { matches: retry-options }
+    - inside:
+        kind: program
+        stopBy: end
+        has: { matches: schedule-import }

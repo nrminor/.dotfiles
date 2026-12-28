@@ -413,6 +413,53 @@ const go = Effect.gen(function* () {
 );
 
 check(
+  "Effect: flag visibly unbounded retries but recognize attempts and enclosing timeouts",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "retry.ts",
+      `import { Effect, Schedule } from "effect";
+const forever = Effect.retry(work, Schedule.forever);
+const backoff = work.pipe(Effect.retry(Schedule.exponential("1 second")));
+const filtered = work.pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), while: transient }));
+const perAttempt = work.pipe(Effect.timeout("2 seconds"), Effect.retry(Schedule.forever));
+const fallback = Effect.retryOrElse(work, Schedule.fixed("1 second"), recover);
+const separate = [
+  Effect.retry(work, Schedule.forever),
+  Effect.timeout(other, "1 second"),
+];
+const limited = Effect.retry(work, { schedule: Schedule.forever, times: 3 });
+const timed = work.pipe(Effect.retry(Schedule.spaced("50 millis")), Effect.timeout("2 seconds"));
+const outer = Effect.timeout(Effect.retry(work, Schedule.forever), "2 seconds");
+const chained = work.pipe(Effect.retry(Schedule.forever)).pipe(Effect.timeoutOption("1 minute"));
+const counted = Effect.retry(work, Schedule.recurs(3));
+const custom = Effect.retry(work, Schedule.spaced("1 second").pipe(Schedule.upTo({ times: 4 })));
+const spread = Effect.retry(work, { ...policy, schedule: Schedule.forever });
+const external = Effect.retry(work, policy);
+const repeat = Effect.repeat(work, Schedule.forever);
+const short = Effect.retry(work, { times, schedule: Schedule.spaced("1 second") });
+const computed = Effect.retry(work, { [limit]: 2, schedule: Schedule.forever });`,
+    );
+    yield* write(
+      "foreign.ts",
+      `import { Effect } from "effect";
+import { Schedule } from "other";
+const custom = Effect.retry(work, Schedule.forever);`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(locations(report), [
+      "retry.ts:2 no-unbounded-retry",
+      "retry.ts:3 no-unbounded-retry",
+      "retry.ts:4 no-unbounded-retry",
+      "retry.ts:5 no-unbounded-retry",
+      "retry.ts:6 no-unbounded-retry",
+      "retry.ts:8 no-unbounded-retry",
+    ]);
+  }),
+);
+
+check(
   "a syntax error is incomplete without losing findings from other files",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();
