@@ -593,7 +593,7 @@ check(
   "Clippy: detect three personal rules once each and preserve the repository config",
   Effect.gen(function* () {
     const { root, write, fs, join } = yield* cargoProject();
-    const original = "allow-unwrap-in-tests = false\nmax-fn-params-bools = 3\n";
+    const original = "allow-unwrap-in-tests = false\nmax-fn-params-bools = 2\n";
     yield* write("clippy.toml", original);
     yield* write(
       "src/lib.rs",
@@ -607,6 +607,8 @@ check(
 }
 #[test]
 fn ok() { assert_eq!("1".parse::<u8>().unwrap(), 1); }
+#[allow(clippy::fn_params_excessive_bools, reason = "match the callback signature")]
+pub fn callback(_a: bool, _b: bool) {}
 `,
     );
     const report = yield* QA.review(root, () => Effect.succeed(true));
@@ -615,8 +617,107 @@ fn ok() { assert_eq!("1".parse::<u8>().unwrap(), 1); }
       [3, "clippy::excessive_nesting"],
       [7, "clippy::unwrap_used"],
     ]);
+    const { text, count } = Format.summarize(report);
+    assert.equal(count, 3);
+    assert.match(text, /clippy\.toml declares max-fn-params-bools = 2; personal limit: 1\./);
+    assert.doesNotMatch(text, /allow-unwrap-in-tests|Repository.*Passed/);
+
     const preserved = yield* fs.readFileString(join(root, "clippy.toml"));
     assert.equal(preserved, original);
+  }),
+);
+
+check(
+  "Clippy limits: only annotate differing declarations for the rule that fired",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+    yield* write(
+      ".clippy.toml",
+      `"too-many-arguments-threshold" = 3
+max-fn-params-bools = 1
+excessive-nesting-threshold = 0`,
+    );
+    yield* write(
+      "src/lib.rs",
+      `pub fn run(a: bool, b: bool, x: u8, y: u8, z: u8) {
+    if a {
+        if b {
+            if x == y { println!("{z}"); }
+        }
+    }
+}`,
+    );
+
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+
+    const limits = pipe(
+      findings(report),
+      Array.sortWith(({ rule }) => rule, Order.String),
+      Array.map(({ rule, limit }) => [rule, limit]),
+    );
+
+    assert.deepEqual(limits, [
+      [
+        "clippy::excessive_nesting",
+        {
+          source: ".clippy.toml",
+          setting: "excessive-nesting-threshold",
+          declared: 0,
+          personal: 2,
+        },
+      ],
+      ["clippy::fn_params_excessive_bools", undefined],
+      [
+        "clippy::too_many_arguments",
+        {
+          source: ".clippy.toml",
+          setting: "too-many-arguments-threshold",
+          declared: 3,
+          personal: 4,
+        },
+      ],
+    ]);
+  }),
+);
+
+check(
+  "Clippy limits: preserve advice when declarations are invalid, ambiguous or indirect",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* cargoProject();
+    yield* write("src/lib.rs", "pub fn connect(_read: bool, _write: bool) {}");
+
+    yield* write("clippy.toml", 'max-fn-params-bools = "private-token"');
+    const invalid = yield* runCli(root, "--allow-build");
+    assert.equal(invalid.code, 2, invalid.stdout);
+    assert.match(
+      invalid.stdout,
+      /limit comparison: Failed · Expected nonnegative integer limits in clippy\.toml/,
+    );
+    assert.match(invalid.stdout, /1 advisory finding · incomplete/);
+    assert.doesNotMatch(invalid.stdout + invalid.stderr, /private-token|personal limit/);
+
+    yield* write("clippy.toml", "max-fn-params-bools = 2");
+    yield* write(".clippy.toml", "max-fn-params-bools = 4");
+
+    const summarize = QA.review(root, () => Effect.succeed(true)).pipe(
+      Effect.map(Format.summarize),
+    );
+
+    const both = yield* summarize;
+    assert.match(both.text, /Found both/);
+
+    yield* fs.remove(join(root, "clippy.toml"));
+    yield* fs.rename(join(root, ".clippy.toml"), join(root, "other.toml"));
+    yield* fs.symlink(join(root, "other.toml"), join(root, "clippy.toml"));
+
+    const indirect = yield* summarize;
+    assert.match(indirect.text, /Expected a regular TOML file/);
+
+    for (const report of [both, indirect]) {
+      assert.doesNotMatch(report.text, /personal limit/);
+      assert.equal(report.count, 1);
+      assert.equal(report.incomplete, true);
+    }
   }),
 );
 

@@ -13,6 +13,7 @@ import {
 import { ChildProcess } from "effect/process";
 import * as Changes from "./changes.ts";
 import * as Check from "./check.ts";
+import * as ClippyLimits from "./clippy-limits.ts";
 import * as Process from "./process.ts";
 
 type RustChange = typeof Changes.SourceChange.cases.Rust.Type;
@@ -157,8 +158,10 @@ const checkWorkspace = Effect.fn("qa.checkWorkspace")(function* (
   const fs = yield* FileSystem.FileSystem;
   const config = yield* path.fromFileUrl(policy);
 
-  if (!(yield* fs.exists(path.join(config, "clippy.toml"))))
-    return Check.unavailable(name, "Missing personal Clippy policy.");
+  const file = path.join(config, "clippy.toml");
+
+  if (!(yield* fs.exists(file)))
+    return [Check.unavailable(name, "Missing personal Clippy policy.")];
 
   // Separate advisory invocation: never write our thresholds into a project.
   const command = ChildProcess.make(
@@ -188,10 +191,19 @@ const checkWorkspace = Effect.fn("qa.checkWorkspace")(function* (
     result.code !== 0 &&
     /no such command: .clippy|clippy.*is not installed/i.test(result.stderr)
   ) {
-    return Check.unavailable(name, "Cargo Clippy is not installed.");
+    return [Check.unavailable(name, "Cargo Clippy is not installed.")];
   }
 
-  return yield* clippyResult(name, result, locate);
+  const check = yield* clippyResult(name, result, locate);
+
+  if (!Check.Outcome.guards.Findings(check.outcome)) return [check];
+
+  return yield* ClippyLimits.annotate(cwd, file, check.outcome.findings).pipe(
+    Effect.match({
+      onSuccess: (items) => [Check.completed(name, items)],
+      onFailure: (error) => [check, Check.incomplete(`${name} · limit comparison`, error)],
+    }),
+  );
 });
 
 export const review = Effect.fn("qa.reviewRust")(function* (
@@ -212,11 +224,13 @@ export const review = Effect.fn("qa.reviewRust")(function* (
     Array.map(changes, (change) => [path.join(root, change.file), change] as const),
   );
 
-  return yield* Effect.forEach(Array.dedupe(roots), (cwd) => {
+  const results = yield* Effect.forEach(Array.dedupe(roots), (cwd) => {
     const name = `Clippy · ${path.relative(root, cwd) || "."} (default features)`;
 
     return checkWorkspace(name, cwd, (file) => HashMap.get(changed, path.resolve(cwd, file))).pipe(
-      Effect.catch((error) => Effect.succeed(Check.incomplete(name, error))),
+      Effect.catch((error) => Effect.succeed([Check.incomplete(name, error)])),
     );
   });
+
+  return Array.flatten(results);
 });

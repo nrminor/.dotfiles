@@ -14,6 +14,8 @@ export class Failure extends Schema.TaggedError<Failure, { readonly brand: uniqu
   },
 ) {}
 
+export const Limit = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
 export class Finding extends Schema.Class<Finding, { readonly brand: unique symbol }>(
   "ReviewFinding",
 )({
@@ -21,6 +23,14 @@ export class Finding extends Schema.Class<Finding, { readonly brand: unique symb
   line: Schema.Int.check(Schema.isGreaterThan(0)),
   rule: Schema.NonEmptyString,
   message: Schema.NonEmptyString,
+  limit: Schema.optionalKey(
+    Schema.Struct({
+      source: Schema.NonEmptyString,
+      setting: Schema.NonEmptyString,
+      declared: Limit,
+      personal: Limit,
+    }),
+  ),
 }) {}
 
 export const Outcome = Schema.TaggedUnion({

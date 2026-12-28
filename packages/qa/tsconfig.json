@@ -127,15 +127,23 @@
               "allowedUnstableApis": [
                 "effect/FileSystem#DirectoryEntry",
                 "effect/FileSystem#FileSystem",
-                "effect/Path#Path",
-                "effect/process/ChildProcess#make"
+                "effect/Path#Path"
               ]
             }
           },
           {
-            "include": ["src/repository.ts"],
+            "include": ["src/clippy-limits.ts", "src/repository.ts"],
             "options": {
               "allowedUnstableApis": ["effect/FileSystem#FileSystem", "effect/Path#Path"]
+            }
+          },
+          {
+            "include": ["src/toml.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/FileSystem#FileSystem",
+                "effect/process/ChildProcess#make"
+              ]
             }
           },
           {

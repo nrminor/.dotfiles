@@ -11,7 +11,13 @@ const byLocation: Order.Order<Check.Finding> = Order.Struct({
 
 const describeFindings = flow(
   Array.sort(byLocation),
-  Array.map(({ file, line, rule, message }) => `${file}:${line}  ${rule}\n  ${message}`),
+  Array.map(({ file, line, rule, message, limit }) => {
+    const text = `${file}:${line}  ${rule}\n  ${message}`;
+
+    if (!limit) return text;
+
+    return `${text}\n  ${limit.source} declares ${limit.setting} = ${limit.declared}; personal limit: ${limit.personal}.`;
+  }),
 );
 
 const describeCheck = ({ name, outcome }: Check.Result) => {

@@ -43,13 +43,13 @@ const inspect = Effect.fnUntraced(function* (root: string, source: typeof Source
 
   if (Schema.is(Mise.directories)(source)) return yield* Mise.fileTasks(file, Task.literals);
 
+  if (Schema.is(Config)(source)) return yield* Mise.configured(file);
+
   const info = yield* fs.lstat(file);
 
   if (info.type !== "File" || info.size > 1024 * 1024) {
     return yield* new Check.Failure({ message: "Expected a regular task file up to 1 MiB." });
   }
-
-  if (Schema.is(Config)(source)) return yield* Mise.configured(file);
 
   return yield* Recipes.names(file, Schema.is(Justfile)(source) ? "just" : "make");
 });

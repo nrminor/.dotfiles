@@ -1,34 +1,15 @@
-import { Array, Effect, FileSystem, Option, Path, pipe, Record, Schema } from "effect";
-import { ChildProcess } from "effect/process";
+import { Array, Effect, FileSystem, Path, pipe, Record, Schema } from "effect";
 import * as Check from "./check.ts";
-import * as Process from "./process.ts";
+import * as Toml from "./toml.ts";
 
-const decodeConfig = Schema.decodeOption(
-  Schema.fromJsonString(
-    Schema.Struct({ tasks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)) }),
-  ),
-);
+const Config = Schema.Struct({
+  tasks: Schema.optionalKey(Schema.Record(Schema.String, Schema.Unknown)),
+});
 
 export const configured = Effect.fnUntraced(function* (file: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const config = yield* Toml.read(file, Config, "a TOML tasks table");
 
-  // Parse stdin, not the project. Even listing tasks through the runner can evaluate code.
-  const { code, stdout } = yield* Process.capture(
-    ChildProcess.make("taplo", ["get", "-o", "json"], { stdin: fs.stream(file) }),
-  );
-
-  if (code !== 0) {
-    return yield* new Check.Failure({ message: "Taplo could not parse the task file." });
-  }
-
-  // Parser diagnostics may contain secrets from unrelated configuration.
-  const config = decodeConfig(stdout);
-
-  if (Option.isNone(config)) {
-    return yield* new Check.Failure({ message: "Expected a TOML tasks table." });
-  }
-
-  return Record.keys(config.value.tasks ?? {});
+  return Record.keys(config.tasks ?? {});
 });
 
 export const directories = Schema.Literals([
