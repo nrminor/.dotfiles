@@ -317,6 +317,13 @@ edition = "2021"
   return fixture;
 });
 
+const rustLocations = (report: QA.ReviewReport) =>
+  pipe(
+    findings(report),
+    Array.sortWith((finding) => finding.line, Order.Number),
+    Array.map(({ line, rule }) => [line, rule]),
+  );
+
 check(
   "Clippy: detect three personal rules once each and preserve the repository config",
   Effect.gen(function* () {
@@ -338,18 +345,11 @@ fn ok() { assert_eq!("1".parse::<u8>().unwrap(), 1); }
 `,
     );
     const report = yield* QA.review(root, () => Effect.succeed(true));
-    assert.deepEqual(
-      pipe(
-        findings(report),
-        Array.map((finding) => `${finding.line} ${finding.rule}`),
-        Array.sort(Order.String),
-      ),
-      [
-        "1 clippy::fn_params_excessive_bools",
-        "3 clippy::excessive_nesting",
-        "7 clippy::unwrap_used",
-      ],
-    );
+    assert.deepEqual(rustLocations(report), [
+      [1, "clippy::fn_params_excessive_bools"],
+      [3, "clippy::excessive_nesting"],
+      [7, "clippy::unwrap_used"],
+    ]);
     const preserved = yield* fs.readFileString(join(root, "clippy.toml"));
     assert.equal(preserved, original);
   }),
@@ -392,17 +392,38 @@ pub fn existing(a: bool, b: bool) {
     );
 
     const report = yield* QA.review(root, () => Effect.succeed(true));
-    assert.deepEqual(
-      pipe(
-        findings(report),
-        Array.sortWith((finding) => finding.line, Order.Number),
-        Array.map(({ line, rule }) => [line, rule]),
-      ),
-      [
-        [3, "clippy::fn_params_excessive_bools"],
-        [8, "clippy::unwrap_used"],
-      ],
+    assert.deepEqual(rustLocations(report), [
+      [3, "clippy::fn_params_excessive_bools"],
+      [8, "clippy::unwrap_used"],
+    ]);
+  }),
+);
+
+check(
+  "Clippy: report missing suppression reasons and stale expectations",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+    yield* write(
+      "src/lib.rs",
+      `#[allow(dead_code)]
+fn unjustified() {}
+#[expect(dead_code)]
+fn implicit() {}
+#[expect(dead_code, reason = "internal hook")]
+pub fn now_public() {}
+#[expect(dead_code, reason = "used only in the full build")]
+fn conditional() {}
+#[allow(dead_code, reason = "preserve the ABI")]
+fn exported() {}
+`,
     );
+
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.deepEqual(rustLocations(report), [
+      [1, "clippy::allow_attributes_without_reason"],
+      [3, "clippy::allow_attributes_without_reason"],
+      [5, "unfulfilled_lint_expectations"],
+    ]);
   }),
 );
 

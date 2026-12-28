@@ -7,6 +7,10 @@ import * as Process from "./process.ts";
 type RustChange = typeof Changes.SourceChange.cases.Rust.Type;
 
 const advice = {
+  "clippy::allow_attributes_without_reason":
+    'Remove the suppression or explain the exception with reason = "...".',
+  unfulfilled_lint_expectations:
+    "This expectation was not met on a checked target. Remove it or narrow its scope.",
   "clippy::unwrap_used": "Propagate the error or explain the invariant with expect().",
   "clippy::fn_params_excessive_bools":
     "Use an enum or separate methods instead of multiple boolean parameters.",
@@ -56,8 +60,7 @@ const lastRelevantLine = (code: typeof rule.Type, span: typeof Span.Type) =>
       ),
     ),
     Match.when("clippy::excessive_nesting", () => span.line_start),
-    Match.when("clippy::unwrap_used", () => span.line_end),
-    Match.exhaustive,
+    Match.orElse(() => span.line_end),
   );
 
 const findingsFor = (message: typeof Diagnostic.Type, locate: LocateSource) => {
