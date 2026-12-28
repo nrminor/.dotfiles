@@ -8,11 +8,11 @@ utils:
       - kind: member_expression
         has:
           field: property
-          regex: ^_tag$
+          pattern: { context: value._tag, selector: property_identifier }
       - kind: subscript_expression
         has:
           field: index
-          regex: ^["']_tag["']$
+          pattern: { context: '"_tag"', strictness: ast }
   callback:
     any:
       - kind: arrow_function
@@ -46,4 +46,7 @@ rule:
           kind: call_expression
           has:
             field: function
-            regex: '^Effect\.(catch|catchAll|catchIf)$'
+            any:
+              - pattern: Effect.catch
+              - pattern: Effect.catchAll
+              - pattern: Effect.catchIf

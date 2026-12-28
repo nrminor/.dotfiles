@@ -4,15 +4,24 @@ severity: hint
 message: Effect API imported.
 rule:
   kind: import_statement
-  not:
-    regex: '^import\s+type\b'
+  not: { pattern: import type $$$ from $MODULE }
+  # Match either quote style on the module, but require a value specifier without a type keyword or alias.
   any:
     - all:
-        - has: { field: source, regex: '^["'']effect["'']$' }
-        - has: { kind: import_specifier, regex: ^Effect$, stopBy: end }
+        - has:
+            field: source
+            pattern: { context: '"effect"', strictness: ast }
+        - has:
+            stopBy: end
+            pattern:
+              context: import { Effect } from "effect"
+              selector: import_specifier
+              strictness: cst
     - all:
-        - has: { field: source, regex: '^["'']effect/Effect["'']$' }
+        - has:
+            field: source
+            pattern: { context: '"effect/Effect"', strictness: ast }
         - has:
             kind: namespace_import
             stopBy: end
-            has: { regex: ^Effect$ }
+            has: { pattern: Effect }

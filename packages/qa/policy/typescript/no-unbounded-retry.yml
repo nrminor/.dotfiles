@@ -5,10 +5,17 @@ message: Bound retries with times, Schedule.upTo or a timeout around the whole r
 utils:
   timeout:
     kind: call_expression
-    has: { field: function, regex: '^Effect\.timeout(Option|OrElse)?$' }
+    has:
+      field: function
+      any:
+        - pattern: Effect.timeout
+        - pattern: Effect.timeoutOption
+        - pattern: Effect.timeoutOrElse
   pipe:
     kind: call_expression
-    has: { field: function, regex: '(^|\.)pipe$' }
+    has:
+      field: function
+      any: [{ pattern: pipe }, { pattern: $WORK.pipe }]
   before-timeout:
     precedes: { matches: timeout, stopBy: end }
     inside:
@@ -17,7 +24,12 @@ utils:
         any:
           - matches: pipe
           - kind: call_expression
-            has: { field: function, regex: '^Effect\.fn(Untraced)?(\(.*\))?$' }
+            has:
+              field: function
+              any:
+                - pattern: Effect.fn
+                - pattern: Effect.fn($$$)
+                - pattern: Effect.fnUntraced
   # Follow a pipeline through .pipe(...) chains but not through callbacks.
   enclosing-timeout:
     inside:
@@ -41,7 +53,9 @@ utils:
     kind: arguments
     inside:
       kind: call_expression
-      has: { field: function, regex: '^Effect\.retry(OrElse)?$' }
+      has:
+        field: function
+        any: [{ pattern: Effect.retry }, { pattern: Effect.retryOrElse }]
       not:
         any:
           # A timeout before the retry bounds just one attempt.
@@ -65,18 +79,26 @@ utils:
                 - regex: ^["']?times["']?$
   schedule-import:
     kind: import_statement
-    not:
-      regex: '^import\s+type\b'
+    not: { pattern: import type $$$ from $MODULE }
     any:
       - all:
-          - has: { field: source, regex: '^["'']effect["'']$' }
-          - has: { kind: import_specifier, regex: ^Schedule$, stopBy: end }
+          - has:
+              field: source
+              pattern: { context: '"effect"', strictness: ast }
+          - has:
+              stopBy: end
+              pattern:
+                context: import { Schedule } from "effect"
+                selector: import_specifier
+                strictness: cst
       - all:
-          - has: { field: source, regex: '^["'']effect/Schedule["'']$' }
+          - has:
+              field: source
+              pattern: { context: '"effect/Schedule"', strictness: ast }
           - has:
               kind: namespace_import
               stopBy: end
-              has: { regex: ^Schedule$ }
+              has: { pattern: Schedule }
 rule:
   all:
     - any:
@@ -84,7 +106,13 @@ rule:
         - kind: call_expression
           has:
             field: function
-            regex: '^Schedule\.(spaced|fixed|exponential|fibonacci|windowed|cron)$'
+            any:
+              - pattern: Schedule.spaced
+              - pattern: Schedule.fixed
+              - pattern: Schedule.exponential
+              - pattern: Schedule.fibonacci
+              - pattern: Schedule.windowed
+              - pattern: Schedule.cron
     - any:
         - inside: { matches: retry-args }
         - inside:

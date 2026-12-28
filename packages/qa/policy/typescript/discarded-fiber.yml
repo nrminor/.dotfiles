@@ -5,7 +5,9 @@ message: Keep the fiber handle to join or interrupt it, or use forkChild or fork
 utils:
   discarded-yield:
     kind: yield_expression
-    regex: '^yield\s*\*'
+    pattern:
+      context: function* f() { yield* $JOB }
+      selector: yield_expression
     inside: { kind: expression_statement }
   # A later step can still join or interrupt the returned fiber.
   last-in-pipe:
@@ -18,7 +20,9 @@ utils:
       kind: arguments
       inside:
         kind: call_expression
-        has: { field: function, regex: '(^|\.)pipe$' }
+        has:
+          field: function
+          any: [{ pattern: pipe }, { pattern: $WORK.pipe }]
         inside: { matches: discarded-yield }
 rule:
   kind: member_expression

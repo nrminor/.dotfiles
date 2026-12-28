@@ -3,5 +3,4 @@ language: TypeScript
 severity: warning
 message: Use a specific type, or narrow unknown at the boundary.
 rule:
-  kind: predefined_type
-  regex: ^any$
+  pattern: { context: type T = any, selector: predefined_type }

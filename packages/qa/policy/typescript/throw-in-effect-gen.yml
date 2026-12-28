@@ -29,4 +29,8 @@ rule:
         kind: call_expression
         has:
           field: function
-          regex: '^Effect\.(gen|fn|fnUntraced)(\(.*\))?$'
+          any:
+            - pattern: Effect.gen
+            - pattern: Effect.fn
+            - pattern: Effect.fnUntraced
+            - pattern: Effect.fn($$$)

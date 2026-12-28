@@ -6,8 +6,7 @@ utils:
   # Parentheses do not break a chain, but other expressions do.
   non-const:
     kind: as_expression
-    not:
-      has: { regex: ^const$ }
+    not: { pattern: $VALUE as const }
 rule:
   kind: as_expression
   has:

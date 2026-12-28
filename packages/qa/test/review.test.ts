@@ -463,6 +463,62 @@ const custom = Effect.retry(work, Schedule.forever);`,
 );
 
 check(
+  "Effect rules follow multiline calls and comments but ignore type-only imports",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "layout.tsx",
+      `import { Effect, Schedule } from "effect";
+const scoped = Effect.fn(
+  "work"
+)(function* () {
+  throw new Error("oops");
+});
+const load = Effect /* immediate */ .try(() => parse());
+const failed = Effect
+  .fail(new Error("bad"));
+const retry = Effect .retry(load, Schedule
+  .exponential("1 second"));
+const limited = load.pipe(Effect.retry(Schedule.forever), Effect
+  .timeout("1 second"));
+const detached = Effect.gen(function* () {
+  yield /* detached */ * Effect.forkDetach(load);
+  yield Effect.forkDetach(load);
+});
+const timed = Effect.fn(
+  "timed"
+)(function* () {}, Effect.retry(Schedule.forever), Effect.timeout("2 seconds"));`,
+    );
+    yield* write(
+      "types.ts",
+      `import /* doc */ type { Effect } from "effect";
+const failed = Effect.fail(new Error("unrelated"));`,
+    );
+    yield* write(
+      "imports.ts",
+      `import { Effect, type Schedule } from 'effect';
+const unrelated = Effect.retry(job, Schedule.forever);`,
+    );
+    yield* write(
+      "namespace.ts",
+      `import * as Effect from "effect/Effect";
+import * as Schedule from 'effect/Schedule';
+const retry = Effect.retry(job, Schedule.forever);`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(locations(report), [
+      "layout.tsx:10 no-unbounded-retry",
+      "layout.tsx:15 discarded-fiber",
+      "layout.tsx:5 throw-in-effect-gen",
+      "layout.tsx:7 effect-try-without-catch",
+      "layout.tsx:9 global-error-in-effect-failure",
+      "namespace.ts:3 no-unbounded-retry",
+    ]);
+  }),
+);
+
+check(
   "a syntax error is incomplete without losing findings from other files",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();

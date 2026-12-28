@@ -7,7 +7,9 @@ rule:
   all:
     - has:
         field: function
-        regex: '^Effect\.(tryPromise|try)$'
+        any:
+          - pattern: Effect.try
+          - pattern: Effect.tryPromise
     - has:
         field: arguments
         has:

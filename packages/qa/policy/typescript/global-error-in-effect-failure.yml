@@ -13,4 +13,4 @@ rule:
       kind: call_expression
       has:
         field: function
-        regex: '^Effect\.fail$'
+        pattern: Effect.fail
