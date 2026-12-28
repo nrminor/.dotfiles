@@ -49,8 +49,6 @@ local function launch(key, args)
   return result.stdout
 end
 local ok, err = pcall(function()
-  assert(launch("cmd+b>cmd+r") == "--interactive\n-c\ntuicr -w\n")
-  assert(options.cwd == host)
   assert(vim.startswith(launch("cmd+o"), "--interactive\n-c\n^/bin/sh -c "))
 
   local key = "cmd+b>cmd+r"
@@ -59,28 +57,40 @@ local ok, err = pcall(function()
     assert(not pcall(launch, key, args) and not options, vim.inspect(args))
   end
 
-  -- Execute the real Nu snippets with a recording tuicr instead of opening a TUI.
-  vim.fn.writefile({ "#!/bin/sh", [[test "$1" = --interactive || exit 1]],
-    [[shift; export PATH="$HOME/.local/bin:$PATH"; exec nu -n "$@"]] }, launcher)
+  -- Resolve the terminal host's theme with the real Nu module and a recording tuicr.
+  assert(vim.uv.fs_copyfile(arg[1] .. "/.config/nushell/theme.nu", host .. "/theme.nu"))
+  local override = host .. "/.local/state/theme/override.nuon"
+  vim.fn.mkdir(vim.fs.dirname(override), "p")
+  vim.fn.writefile({ "{mode: dark}" }, override)
+  vim.fn.writefile({ "#!/bin/sh", [[test "$1" = --interactive && test "$2" = -c || exit 1]],
+    [[export PATH="$HOME/.local/bin:$PATH"; exec nu -n -c "use ~/theme.nu *; $3"]] }, launcher)
   local recorder = host .. "/.local/bin/tuicr"
-  vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]], [[if [ "$1" = --stdin ]; then cat; fi]] }, recorder)
+  vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]],
+    [[for arg in "$@"; do if [ "$arg" = --stdin ]; then cat; fi; done]] }, recorder)
   vim.fn.setfperm(recorder, "rwx------")
+  assert(launch(key) == "--appearance\ndark\n-w\n")
+  assert(options.cwd == host)
   local revisions = [[description("a b; $x") | @-]]
-  assert(launch(key, { revisions = revisions, cwd = "/tmp/project root" }) == "-r\n" .. revisions .. "\n")
+  assert(launch(key, { revisions = revisions, cwd = "/tmp/project root" }) ==
+    "--appearance\ndark\n-r\n" .. revisions .. "\n")
   assert(options.cwd == "/tmp/project root")
 
-  assert(launch(key, { pr = "org/repo#42" }) == "pr\norg/repo#42\n")
+  assert(launch(key, { pr = "org/repo#42" }) == "--appearance\ndark\npr\norg/repo#42\n")
   local token = string.rep("a", 32)
   local dir = host .. "/.local/state/dotfiles/reviews/" .. token
   vim.fn.mkdir(dir, "p")
+  assert(launch(key, { revisions = revisions, handoff = token }) == "")
+  assert(vim.deep_equal(vim.fn.readfile(dir .. "/export"), { "--appearance", "dark", "--stdout", "-r", revisions }))
+
+  vim.fn.writefile({ "{mode: light}" }, override)
   assert(launch(key, { pr = "42", handoff = token }) == "")
-  assert(vim.deep_equal(vim.fn.readfile(dir .. "/export"), { "--stdout", "pr", "42" }))
+  assert(vim.deep_equal(vim.fn.readfile(dir .. "/export"), { "--appearance", "light", "--stdout", "pr", "42" }))
 
   local jj = host .. "/.local/bin/jj"
   vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, jj)
   vim.fn.setfperm(jj, "rwx------")
   assert(launch(key, { from = "old id", to = "new id" }) ==
-    "--stdin\ndiff\n--git\n--color\nnever\n--from\nold id\n--to\nnew id\n")
+    "--appearance\nlight\n--stdin\ndiff\n--git\n--color\nnever\n--from\nold id\n--to\nnew id\n")
 end)
 vim.fn.delete(host, "rf")
 assert(ok, err)

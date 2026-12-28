@@ -147,13 +147,14 @@ local function review_command(args)
     prefix, target = review_delta, "--stdin"
   end
 
-  local program = prefix .. "tuicr " .. target
+  local tuicr = prefix .. "tuicr --appearance (theme mode)"
+  local program = tuicr .. " " .. target
   if args.handoff then
     -- Only an attached TUI creates this private directory. Never accept an output path.
     assert(#args.handoff == 32 and args.handoff:match("^%x+$"), "Invalid handoff ID")
     table.insert(env, "REX_HANDOFF=" .. args.handoff)
     program = "let dir = ($env.HOME | path join .local state dotfiles reviews $env.REX_HANDOFF); "
-      .. prefix .. "tuicr --stdout " .. target
+      .. tuicr .. " --stdout " .. target
       .. " o> ($dir | path join export) e> ($dir | path join markers)"
   end
   for _, value in ipairs({ "/bin/sh", "-c", nu_login, "rex-review", program }) do
