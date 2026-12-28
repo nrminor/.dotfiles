@@ -31,6 +31,21 @@ giti# Ignore everything by default
 !/skills/review-in-rex
 !/skills/review-in-rex/SKILL.md
 
+# Standalone review engine and its Pi adapter
+!/packages
+!/packages/qa
+!/packages/qa/package.json
+!/packages/qa/tsconfig.json
+!/packages/qa/*.ts
+!/packages/qa/policy
+!/packages/qa/policy/clippy.toml
+!/packages/qa/policy/typescript
+!/packages/qa/policy/typescript/*.yml
+!/packages/qa/src
+!/packages/qa/src/*.ts
+!/packages/qa/test
+!/packages/qa/test/*.ts
+
 # Validation scripts
 !/scripts
 !/scripts/*.js

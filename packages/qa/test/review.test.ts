@@ -1,0 +1,442 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NodeServices } from "@effect/platform-node";
+import { Array, Effect, FileSystem, Option, Order, Path, pipe, type Scope } from "effect";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import * as Changes from "../src/changes.ts";
+import * as Check from "../src/check.ts";
+import * as Format from "../src/format.ts";
+import * as Process from "../src/process.ts";
+import * as QA from "../src/review.ts";
+import * as Rust from "../src/rust.ts";
+
+const check = <E>(
+  name: string,
+  program: Effect.Effect<void, E, NodeServices.NodeServices | Scope.Scope>,
+) => {
+  void test(name, () =>
+    Effect.runPromise(program.pipe(Effect.scoped, Effect.provide(NodeServices.layer))),
+  );
+};
+
+const git = (cwd: string, ...args: ReadonlyArray<string>) =>
+  Process.readOutput(
+    ChildProcess.make("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd }),
+  );
+
+const cliUrl = new URL("../cli.ts", import.meta.url);
+
+const runCli = Effect.fnUntraced(function* (cwd: string, ...args: ReadonlyArray<string>) {
+  const path = yield* Path.Path;
+  const cli = yield* path.fromFileUrl(cliUrl);
+
+  return yield* Process.capture(ChildProcess.make(process.execPath, [cli, ...args], { cwd }));
+});
+
+const checkout = Effect.fnUntraced(function* () {
+  const fs = yield* FileSystem.FileSystem;
+  const root = yield* fs.makeTempDirectoryScoped({ prefix: "qa-test-" });
+  const { join } = yield* Path.Path;
+  const write = (file: string, text: string) => fs.writeFileString(join(root, file), text);
+
+  yield* git(root, "init", "-q", "--template=");
+  yield* fs.makeDirectory(join(root, "src"));
+  yield* write(".gitignore", "/target/\n");
+
+  return { root, write, fs, join };
+});
+
+const findings = (report: QA.ReviewReport) => {
+  const { text, incomplete } = Format.summarize(report);
+  assert.equal(incomplete, false, text);
+
+  return Array.flatMap(report.checks, ({ outcome }) =>
+    Check.Outcome.guards.Findings(outcome) ? outcome.findings : [],
+  );
+};
+
+void test("reporting sorts findings, preserves partial results and strips terminal escapes", () => {
+  const later = new Check.Finding({ file: "src/a.ts", line: 10, rule: "a", message: "Later" });
+  const earlier = new Check.Finding({ file: "src/a.ts", line: 2, rule: "b", message: "Earlier" });
+  const partial = Check.failed("Syntax", "\x1b[31mparse error\x1b[0m", [later, earlier]);
+  const passed = Check.completed("Clippy", []);
+
+  assert.deepEqual(Format.summarize({ revision: "0123456789abcdef", checks: [passed, partial] }), {
+    count: 2,
+    incomplete: true,
+    text: `QA · personal checks only · 0123456789
+Clippy: Passed
+Syntax: Failed · parse error
+src/a.ts:2  b
+  Earlier
+src/a.ts:10  a
+  Later
+2 advisory findings · incomplete`,
+  });
+});
+
+check(
+  "discovery prefers the nearest checkout, breaking ties in favor of jj",
+  Effect.gen(function* () {
+    const { root, join, fs } = yield* checkout();
+    const nested = join(root, "src");
+    yield* fs.makeDirectory(join(root, ".jj"));
+    const colocated = yield* Changes.findRoot(nested);
+    assert.equal(colocated._tag, "Jujutsu");
+
+    yield* fs.makeDirectory(join(nested, ".git"));
+    const inner = yield* Changes.findRoot(nested);
+    const expected = yield* fs.realPath(nested);
+    assert.equal(inner._tag, "Git");
+    assert.equal(inner.root, expected);
+  }),
+);
+
+check(
+  "zero-context hunks handle spaces, a header-like addition and deletion-only ranges",
+  Effect.gen(function* () {
+    const files = yield* Changes.changedLines(`diff --git a/src/a b.rs b/src/a b.rs
+--- a/src/a b.rs
++++ b/src/a b.rs\t
+@@ -1 +1 @@
+-old
++++ b/not-a-file.rs
+@@ -9,2 +8,0 @@
+-removed
+-removed
+@@ -13,0 +12,2 @@
++new
++new
+`);
+
+    assert.deepEqual(
+      Array.map(files, (change) => change.file),
+      ["src/a b.rs"],
+    );
+    const [change] = files;
+    assert.ok(change);
+    assert.deepEqual(
+      Array.filter([1, 2, 8, 12, 13, 14], (n) => Changes.touches(change, n)),
+      [1, 12, 13],
+    );
+  }),
+);
+
+check(
+  "real Git diff includes staged, unstaged and new files, but not unchanged lines",
+  Effect.gen(function* () {
+    const { root, write, join } = yield* checkout();
+    const existing = "type Existing = any;\n";
+    yield* write("src/with space.ts", existing);
+    yield* git(root, "add", ".");
+    yield* git(
+      root,
+      "-c",
+      "user.name=Fixture",
+      "-c",
+      "user.email=fixture@example.invalid",
+      "commit",
+      "--no-gpg-sign",
+      "-qm",
+      "baseline",
+    );
+    yield* write("src/with space.ts", `${existing}const x = get()!;\n`);
+    yield* git(root, "add", ".");
+    yield* write("src/with space.ts", `${existing}const x = get()!;\ntype New = any;\n`);
+    yield* write("view.tsx", "const view = (p: any) => <span>{p.x}</span>;\n");
+    const report = yield* QA.review(join(root, "src"));
+    assert.deepEqual(
+      pipe(
+        findings(report),
+        Array.map((finding) => `${finding.file}:${finding.line} ${finding.rule}`),
+        Array.sort(Order.String),
+      ),
+      [
+        "src/with space.ts:2 no-non-null-assertion",
+        "src/with space.ts:3 no-explicit-any",
+        "view.tsx:1 no-explicit-any",
+      ],
+    );
+  }),
+);
+
+check(
+  "TypeScript: distinguish syntax from strings, comments, narrowing and logical negation",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "ok.mts",
+      `// const y: any = x!
+const example = "any";
+function present(x: unknown) { if (!x) return; return String(x); }`,
+    );
+    const report = yield* QA.review(root);
+    assert.deepEqual(
+      Array.map(report.checks, (check) => check.outcome._tag),
+      ["Passed"],
+    );
+  }),
+);
+
+check(
+  "Effect: direct generator throws only, not ordinary helpers, callbacks, catches or lookalikes",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write(
+      "effect.ts",
+      `import { Effect } from "effect";
+const a = Effect.gen(function* () { throw new Error("defect"); });
+const b = Effect.fn("test")(function* () { throw new Error("defect"); });
+const c = Effect.gen(function* () {
+  const helper = () => { throw new Error(); };
+  try { throw new Error(); } catch { return yield* Effect.fail("expected"); }
+});`,
+    );
+    yield* write(
+      "other.ts",
+      `import { Effect } from "other";
+const a = Effect.gen(function* () { throw new Error(); });`,
+    );
+    const report = yield* QA.review(root);
+    assert.deepEqual(
+      Array.map(findings(report), (finding) => [finding.file, finding.line, finding.rule]),
+      [
+        ["effect.ts", 2, "throw-in-effect-gen"],
+        ["effect.ts", 3, "throw-in-effect-gen"],
+      ],
+    );
+  }),
+);
+
+check(
+  "a syntax error is incomplete without losing findings from other files",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write("broken.ts", "function broken( {");
+    yield* write("other.ts", "type A = any;");
+    const report = yield* QA.review(root);
+    const summary = Format.summarize(report);
+    assert.equal(summary.incomplete, true);
+    assert.match(summary.text, /Incomplete syntax tree: broken.ts:1/);
+    assert.equal(summary.count, 1);
+  }),
+);
+
+check(
+  "the standalone CLI reviews a jj working copy and distinguishes findings from incomplete checks",
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const root = yield* fs.makeTempDirectoryScoped({ prefix: "qa-jj-" });
+    const { join } = yield* Path.Path;
+    yield* Process.readOutput(ChildProcess.make("jj", ["git", "init", "."], { cwd: root }));
+
+    yield* fs.writeFileString(join(root, "sample.ts"), "type A = any;\n");
+    const first = yield* runCli(root);
+    assert.equal(first.code, 1, first.stderr);
+    assert.match(first.stdout, /sample.ts:1  no-explicit-any/);
+    yield* fs.writeFileString(join(root, "sample.ts"), "type A = unknown;\n");
+    const clean = yield* runCli(root, ".");
+    assert.equal(clean.code, 0, clean.stderr);
+    yield* fs.writeFileString(join(root, "loose.rs"), "fn main() {}\n");
+    const last = yield* runCli(root);
+    assert.equal(last.code, 2);
+    assert.match(last.stdout, /Unavailable.*No Cargo.toml/);
+    const help = yield* runCli(root, "--help");
+    assert.equal(help.code, 0);
+    assert.match(help.stdout, /--allow-build/);
+    const invalid = yield* runCli(root, "--unexpected");
+    assert.equal(invalid.code, 2);
+  }),
+);
+
+const cargoProject = Effect.fnUntraced(function* () {
+  const fixture = yield* checkout();
+  yield* fixture.write(
+    "Cargo.toml",
+    `[package]
+name = "qa_fixture"
+version = "0.1.0"
+edition = "2021"
+`,
+  );
+  yield* fixture.write("src/lib.rs", "pub fn value() -> u8 { 1 }\n");
+  yield* Process.readOutput(
+    ChildProcess.make("cargo", ["generate-lockfile", "--offline"], { cwd: fixture.root }),
+  );
+
+  return fixture;
+});
+
+check(
+  "Clippy: detect three personal rules once each and preserve the repository config",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* cargoProject();
+    const original = "allow-unwrap-in-tests = false\nmax-fn-params-bools = 3\n";
+    yield* write("clippy.toml", original);
+    yield* write(
+      "src/lib.rs",
+      `pub fn serve(a: bool, b: bool, x: Option<u8>) {
+    if a {
+        if b {
+            if x.is_some() { println!("hi"); }
+        }
+    }
+    println!("{}", x.unwrap());
+}
+#[test]
+fn ok() { assert_eq!("1".parse::<u8>().unwrap(), 1); }
+`,
+    );
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.deepEqual(
+      pipe(
+        findings(report),
+        Array.map((finding) => `${finding.line} ${finding.rule}`),
+        Array.sort(Order.String),
+      ),
+      [
+        "1 clippy::fn_params_excessive_bools",
+        "3 clippy::excessive_nesting",
+        "7 clippy::unwrap_used",
+      ],
+    );
+    const preserved = yield* fs.readFileString(join(root, "clippy.toml"));
+    assert.equal(preserved, original);
+  }),
+);
+
+check(
+  "Clippy: accept one boolean, shallow nesting, propagation and a test unwrap",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+    yield* write(
+      "src/lib.rs",
+      `pub fn serve(a: bool, x: Option<u8>) -> Option<u8> {
+    if a { return Some(x? + 1); }
+    None
+}
+#[test]
+fn ok() { assert_eq!(serve(true, Some(1)).unwrap(), 2); }
+`,
+    );
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.deepEqual(
+      Array.map(report.checks, (check) => check.outcome._tag),
+      ["Passed"],
+      Format.summarize(report).text,
+    );
+  }),
+);
+
+check(
+  "denied Cargo builds cannot run a build script or suppress TypeScript findings",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* cargoProject();
+    yield* write("build.rs", 'fn main() { std::fs::write("marker", "ran").unwrap(); }');
+    yield* write("x.ts", "const x: any = 1;");
+    const report = yield* QA.review(root);
+    const executed = yield* fs.exists(join(root, "marker"));
+    assert.equal(executed, false);
+    assert.equal(Format.summarize(report).incomplete, true);
+    assert.equal(Format.summarize(report).count, 1);
+    assert.deepEqual(
+      Array.map(report.checks, (check) => check.outcome._tag),
+      ["Unavailable", "Findings"],
+    );
+  }),
+);
+
+check(
+  "the CLI only grants build permission for the invocation carrying --allow-build",
+  Effect.gen(function* () {
+    const { root } = yield* cargoProject();
+    const allowed = yield* runCli(root, "--allow-build", root);
+    assert.equal(allowed.code, 0, allowed.stdout);
+    assert.match(allowed.stdout, /Clippy.*Passed/);
+
+    const denied = yield* runCli(root, root);
+    assert.equal(denied.code, 2, denied.stdout);
+    assert.match(denied.stdout, /Unavailable.*Build not approved/);
+  }),
+);
+
+check(
+  "a failed compilation cannot pass",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+    yield* write("src/lib.rs", "pub fn broken() { not_defined(); }");
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.match(Format.summarize(report).text, /Failed.*not_defined/);
+  }),
+);
+
+const inspectCargo = (stdout: string) => {
+  const code = ChildProcessSpawner.ExitCode(0);
+
+  return Rust.clippyResult("Clippy", { code, stdout, stderr: "" }, Option.none);
+};
+
+check(
+  "a zero exit code cannot excuse missing, conflicting, or undecodable Cargo evidence",
+  Effect.gen(function* () {
+    const empty = yield* inspectCargo("");
+    assert.equal(empty.outcome._tag, "Failed");
+
+    const conflict = yield* inspectCargo(`{"reason":"build-finished","success":true}
+{"reason":"build-finished","success":false}`);
+
+    assert.equal(conflict.outcome._tag, "Failed");
+
+    const malformed = yield* Effect.flip(inspectCargo('{"reason":"compiler-message"}'));
+    assert.equal(malformed._tag, "SchemaError");
+  }),
+);
+
+check(
+  "malformed hunks and oversized tool output fail instead of producing a partial review",
+  Effect.gen(function* () {
+    const patch = "diff --git a/a.ts b/a.ts\n+++ b/a.ts\n@@ invalid @@\n+type A = any;\n";
+    const malformed = yield* Effect.flip(Changes.changedLines(patch));
+    assert.match(malformed.message, /Malformed unified diff hunk/);
+
+    const command = ChildProcess.make(process.execPath, [
+      "-e",
+      "process.stdout.write(Buffer.alloc(16 * 1024 * 1024 + 1))",
+    ]);
+
+    const overflow = yield* Effect.flip(Process.capture(command));
+    assert.match(overflow.message, /16 MiB/);
+  }),
+);
+
+check(
+  "a mid-review edit to an untracked file invalidates the result",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+
+    const report = yield* QA.review(root, () =>
+      write("src/lib.rs", "// different\n").pipe(Effect.orDie, Effect.as(false)),
+    );
+
+    assert.match(Format.summarize(report).text, /diff changed/);
+    assert.equal(report.revision, undefined);
+  }),
+);
+
+check(
+  "no applicable lines and unavailable checks are distinct",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    const empty = yield* QA.review(root);
+    assert.equal(empty.checks[0].outcome._tag, "NotApplicable");
+    yield* write("loose.rs", "fn main() {}\n");
+    const loose = yield* QA.review(root);
+    assert.equal(loose.checks[0].outcome._tag, "Unavailable");
+
+    const missing = yield* Effect.flip(
+      Process.capture(ChildProcess.make("qa-nonexistent-executable", [], { cwd: root })),
+    );
+
+    assert.equal(missing._tag, "CheckUnavailable");
+  }),
+);

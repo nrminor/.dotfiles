@@ -1,0 +1,7 @@
+id: no-explicit-any
+language: TypeScript
+severity: warning
+message: Use a specific type, or narrow unknown at the boundary.
+rule:
+  kind: predefined_type
+  regex: ^any$

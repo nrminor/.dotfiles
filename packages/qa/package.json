@@ -1,0 +1,26 @@
+{
+  "name": "pi-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/review.ts",
+  "scripts": {
+    "qa": "node cli.ts",
+    "check": "tsc --noEmit && node --run test",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "pi": {
+    "extensions": [
+      "./pi.ts"
+    ]
+  }
+}

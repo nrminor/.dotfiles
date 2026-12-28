@@ -1,0 +1,171 @@
+{
+  "compilerOptions": {
+    "target": "ES2024",
+    "module": "NodeNext",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "allowUnusedLabels": false,
+    "allowUnreachableCode": false,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "anyUnknownInErrorContext": "error",
+          "unsafeEffectTypeAssertion": "error",
+          "floatingEffect": "error",
+          "floatingEffectInVitest": "error",
+          "missingReturnYieldStar": "error",
+          "leakingRequirements": "error",
+          "returnEffectInGen": "error",
+          "runEffectInsideEffect": "error",
+          "unnecessaryEffectGen": "error",
+          "effectFnOpportunity": "error",
+          "catchUnfailableEffect": "error",
+          "unnecessaryFailYieldableError": "error",
+          "effectMapVoid": "error",
+          "effectSucceedWithVoid": "error",
+          "flatMapToMap": "error",
+          "effectMapFlatten": "error",
+          "allOfMapToForEach": "error",
+          "unnecessaryPipe": "error",
+          "unnecessaryPipeChain": "error",
+          "tryCatchInEffectGen": "error",
+          "unknownInEffectCatch": "error",
+          "globalErrorInEffectFailure": "error",
+          "globalErrorInEffectCatch": "error",
+          "layerMergeAllWithDependencies": "error",
+          "multipleEffectProvide": "error",
+          "lazyPromiseInEffectSync": "error",
+          "promiseInEffectSuccess": "error",
+          "effectDoNotation": "error",
+          "nestedEffectGenYield": "error",
+          "redundantMapError": "error",
+          "redundantOrDie": "error",
+          "flatMapIdentityToFlatten": "error",
+          "mapConstToAs": "error",
+          "mapMapErrorToMapBoth": "error",
+          "manualMetricTapToTrack": "error",
+          "failCauseToConstructor": "error",
+          "globalJson": "error",
+          "globalJsonInEffect": "error",
+          "typeUnionToSchemaUnion": "error",
+          "provideMergeAllToArray": "error",
+          "effectSucceedWithUndefined": "error",
+          "suspendFailToFailSync": "error",
+          "effectTryWithoutCatch": "error",
+          "mapSomeCatchNoSuchElement": "error",
+          "resultMatchToFromResult": "error",
+          "yieldInCallArgument": "error",
+          "matchBooleanToIsSuccess": "error",
+          "preferTypedSchemaDecoder": "error",
+          "unnecessaryTypeofType": "error",
+          "schemaStructWithTag": "error",
+          "schemaClassMissingBrand": "error",
+          "abortControllerInEffect": "error"
+        },
+        "overrides": [
+          {
+            "include": ["src/**/*.ts", "test/**/*.ts"],
+            "options": {
+              "diagnosticSeverity": {
+                "nodeBuiltinImport": "error",
+                "asyncFunction": "error",
+                "newPromise": "error",
+                "globalFetch": "error",
+                "globalFetchInEffect": "error",
+                "globalDate": "error",
+                "globalDateInEffect": "error",
+                "globalRandom": "error",
+                "globalRandomInEffect": "error",
+                "cryptoRandomUUID": "error",
+                "cryptoRandomUUIDInEffect": "error",
+                "globalTimers": "error",
+                "globalTimersInEffect": "error",
+                "globalConsole": "error",
+                "globalConsoleInEffect": "error",
+                "processEnv": "error",
+                "processEnvInEffect": "error",
+                "extendsNativeError": "error"
+              }
+            }
+          },
+          {
+            "include": ["cli.ts", "pi.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeRuntime#runMain",
+                "@effect/platform-node/NodeServices#layer",
+                "effect/cli/Argument#Directory",
+                "effect/cli/Argument#withDefault",
+                "effect/cli/Command#make",
+                "effect/cli/Command#run",
+                "effect/cli/Command#withDescription",
+                "effect/cli/Flag#Boolean",
+                "effect/cli/Flag#withDefault",
+                "effect/cli/Flag#withDescription"
+              ]
+            }
+          },
+          {
+            "include": ["src/process.ts", "src/rust.ts", "src/typescript.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/FileSystem#FileSystem",
+                "effect/Path#Path",
+                "effect/process/ChildProcess#make",
+                "effect/process/ChildProcess#StandardCommand"
+              ]
+            }
+          },
+          {
+            "include": ["test/review.test.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "@effect/platform-node/NodeServices#NodeServices",
+                "@effect/platform-node/NodeServices#layer",
+                "effect/FileSystem#FileSystem",
+                "effect/Path#Path",
+                "effect/process/ChildProcess#make",
+                "effect/process/ChildProcessSpawner#ExitCode"
+              ]
+            }
+          },
+          {
+            "include": ["src/git.ts", "src/jujutsu.ts"],
+            "options": {
+              "allowedUnstableApis": ["effect/process/ChildProcess#make"]
+            }
+          },
+          {
+            "include": ["src/changes.ts"],
+            "options": {
+              "allowedUnstableApis": [
+                "effect/FileSystem#FileSystem",
+                "effect/Path#Path",
+                "effect/crypto/Digest#Digest",
+                "effect/crypto/Digest#layerWebCrypto",
+                "effect/crypto/Digest#sha256"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "include": ["*.ts", "src/*.ts", "test/*.ts"]
+}

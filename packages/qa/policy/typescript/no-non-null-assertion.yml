@@ -1,0 +1,6 @@
+id: no-non-null-assertion
+language: TypeScript
+severity: warning
+message: Check for null or undefined before using the value.
+rule:
+  kind: non_null_expression

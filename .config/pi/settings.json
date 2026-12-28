@@ -12,6 +12,9 @@
   "npmCommand": [
     "pnpm"
   ],
+  "extensions": [
+    "~/.dotfiles/packages/qa/pi.ts"
+  ],
   "packages": [
     "npm:pi-catppuccin@0.1.0",
     "npm:@heyhuynhgiabuu/pi-pretty@0.10.3",

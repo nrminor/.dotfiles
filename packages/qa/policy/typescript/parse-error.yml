@@ -1,0 +1,6 @@
+id: parse-error
+language: TypeScript
+severity: warning
+message: Incomplete syntax tree.
+rule:
+  kind: ERROR

@@ -2,6 +2,7 @@ packages:
   - .config/opencode/plugins/rex
   - .config/pi/extensions/mpl
   - .config/pi/extensions/rex
+  - packages/qa
 
 virtualStoreType: global
 
