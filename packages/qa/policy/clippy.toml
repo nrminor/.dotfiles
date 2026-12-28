@@ -1,3 +1,4 @@
 allow-unwrap-in-tests = true
 max-fn-params-bools = 1
+too-many-arguments-threshold = 4
 excessive-nesting-threshold = 2

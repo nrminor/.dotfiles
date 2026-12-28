@@ -11,6 +11,9 @@ const advice = {
     'Remove the suppression or explain the exception with reason = "...".',
   unfulfilled_lint_expectations:
     "This expectation was not met on a checked target. Remove it or narrow its scope.",
+  "clippy::too_many_arguments": "Consider grouping related arguments or splitting the operation.",
+  "clippy::redundant_clone": "Move the value instead of cloning it at its last use.",
+  "clippy::manual_let_else": "Use let ... else to handle the early exit before the main path.",
   "clippy::unwrap_used": "Propagate the error or explain the invariant with expect().",
   "clippy::fn_params_excessive_bools":
     "Use an enum or separate methods instead of multiple boolean parameters.",

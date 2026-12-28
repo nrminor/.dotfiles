@@ -428,6 +428,49 @@ fn exported() {}
 );
 
 check(
+  "Clippy: distinguish wide signatures, redundant clones and divergent match arms",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+    yield* write(
+      "src/lib.rs",
+      `pub fn combine(a: u32, b: u32, c: u32, d: u32, e: u32) -> u32 {
+    a + b + c + d + e
+}
+pub fn four(a: u32, b: u32, c: u32, d: u32) -> u32 {
+    a + b + c + d
+}
+pub fn move_it(text: String) -> String {
+    text.clone()
+}
+pub fn duplicate(text: String) -> (String, String) {
+    (text.clone(), text)
+}
+pub fn convert(input: Option<u32>) -> u32 {
+    let value = match input {
+        Some(value) => value,
+        None => return 1,
+    };
+    value + 1
+}
+pub fn fallback(input: Option<u32>) -> u32 {
+    match input {
+        Some(value) => value,
+        None => 1,
+    }
+}
+`,
+    );
+
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.deepEqual(rustLocations(report), [
+      [1, "clippy::too_many_arguments"],
+      [8, "clippy::redundant_clone"],
+      [14, "clippy::manual_let_else"],
+    ]);
+  }),
+);
+
+check(
   "Clippy: accept one boolean, shallow nesting, propagation and a test unwrap",
   Effect.gen(function* () {
     const { root, write } = yield* cargoProject();
