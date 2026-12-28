@@ -33,7 +33,18 @@ const describeCheck = ({ name, outcome }: Check.Result) => {
   };
 };
 
-export const summarize = ({ checks, revision }: ReviewReport) => {
+const describeRepository = (groups: ReviewReport["repository"]) =>
+  Array.match(groups, {
+    onEmpty: () => [],
+    onNonEmpty: (tasks) =>
+      pipe(
+        tasks,
+        Array.map(({ source, names }) => `  ${source}: ${Array.join(names, ", ")}`),
+        Array.prepend("Repository task candidates · not run"),
+      ),
+  });
+
+export const summarize = ({ checks, revision, repository }: ReviewReport) => {
   const results = Array.map(checks, describeCheck);
   const count = Array.reduce(results, 0, (sum, result) => sum + result.count);
   const incomplete = Array.some(results, (result) => result.incomplete);
@@ -44,6 +55,7 @@ export const summarize = ({ checks, revision }: ReviewReport) => {
     text: pipe(
       results,
       Array.flatMap((result) => result.lines),
+      Array.appendAll(describeRepository(repository)),
       Array.prepend(`QA · personal checks only${revision ? ` · ${revision.slice(0, 10)}` : ""}`),
       Array.append(
         `${count} advisory finding${count === 1 ? "" : "s"}${incomplete ? " · incomplete" : ""}`,

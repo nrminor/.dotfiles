@@ -83,10 +83,12 @@ void test("reporting sorts findings, preserves partial results and strips termin
   const partial = Check.failed("Syntax", "\x1b[31mparse error\x1b[0m", [later, earlier]);
   const passed = Check.completed("Clippy", []);
 
-  assert.deepEqual(Format.summarize({ revision: "0123456789abcdef", checks: [passed, partial] }), {
-    count: 2,
-    incomplete: true,
-    text: `QA · personal checks only · 0123456789
+  assert.deepEqual(
+    Format.summarize({ revision: "0123456789abcdef", checks: [passed, partial], repository: [] }),
+    {
+      count: 2,
+      incomplete: true,
+      text: `QA · personal checks only · 0123456789
 Clippy: Passed
 Syntax: Failed · parse error
 src/a.ts:2  b
@@ -94,7 +96,8 @@ src/a.ts:2  b
 src/a.ts:10  a
   Later
 2 advisory findings · incomplete`,
-  });
+    },
+  );
 });
 
 check(
@@ -786,6 +789,58 @@ check(
 
     assert.match(Format.summarize(report).text, /diff changed/);
     assert.equal(report.revision, undefined);
+  }),
+);
+
+check(
+  "mise discovery shows declared checks even on a clean checkout without running tasks",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* checkout();
+    yield* write(
+      "mise.toml",
+      `[env]
+test = "not a task"
+[tasks]
+check = { depends = ["lint", "test"], run = "touch ran" }
+"check:offline" = "touch ran"
+deploy = "touch ran"
+[tasks.lint]
+run = """
+# [tasks.verify]
+touch ran
+"""`,
+    );
+    yield* commitBaseline(root);
+
+    const result = yield* runCli(join(root, "src"), "--allow-build");
+    assert.equal(result.code, 0, result.stderr);
+    assert.match(result.stdout, /Working diff: NotApplicable/);
+    assert.match(
+      result.stdout,
+      /Repository task candidates · not run\n  mise.toml: check, check:offline, lint\n/,
+    );
+    assert.doesNotMatch(result.stdout, /touch|deploy|verify|\btest\b/);
+    const ran = yield* fs.exists(join(root, "ran"));
+    assert.equal(ran, false);
+  }),
+);
+
+check(
+  "unreadable task sources leave personal findings intact without leaking configuration",
+  Effect.gen(function* () {
+    const { root, write, fs, join } = yield* checkout();
+    yield* write("feature.ts", "type Value = any;");
+    yield* write("mise.toml", '[tasks]\ncheck = "private-token');
+    yield* write("src/other.toml", '[tasks]\nverify = "touch ran"');
+    yield* fs.symlink(join(root, "src/other.toml"), join(root, ".mise.toml"));
+
+    const result = yield* runCli(root);
+    assert.equal(result.code, 2, result.stderr);
+    assert.match(result.stdout, /feature.ts:1  no-explicit-any/);
+    assert.match(result.stdout, /Task discovery \(mise.toml\): Failed · Taplo/);
+    assert.match(result.stdout, /Task discovery \(\.mise.toml\): Failed · Expected a regular/);
+    assert.doesNotMatch(result.stdout, /private-token|verify|touch ran/);
+    assert.match(result.stdout, /1 advisory finding · incomplete/);
   }),
 );
 
