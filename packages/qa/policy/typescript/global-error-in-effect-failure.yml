@@ -1,0 +1,16 @@
+id: global-error-in-effect-failure
+language: TypeScript
+severity: warning
+message: Fail with a tagged error so callers can distinguish the reason without parsing text.
+rule:
+  any:
+    - pattern: new Error($$$)
+    - pattern: Error($$$)
+    - pattern: new globalThis.Error($$$)
+  inside:
+    kind: arguments
+    inside:
+      kind: call_expression
+      has:
+        field: function
+        regex: '^Effect\.fail$'

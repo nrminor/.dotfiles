@@ -333,6 +333,51 @@ const other = { name: raw as string } as User;`,
 );
 
 check(
+  "Effect: distinguish generic failures and unmapped thunks from typed errors and defects",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write("failures.ts", 'import { Effect } from "effect";\n');
+    yield* commitBaseline(root);
+    yield* write(
+      "failures.ts",
+      `import { Effect } from "effect";
+const lost = Effect.fail(
+  new Error("load failed", { cause })
+);
+const generic = Effect.fail(Error("invalid"));
+const sync = Effect.try(() => parse(input));
+const async = Effect.tryPromise(async () => load());
+const typed = Effect.fail(new LoadFailed({ cause: new Error("nested") }));
+const defect = Effect.die(new Error("invariant"));
+const mapped = Effect.tryPromise({ try: () => load(), catch: cause => new LoadFailed({ cause }) });
+const config = Effect.try(options);`,
+    );
+    yield* write(
+      "namespace.tsx",
+      `import * as Effect from 'effect/Effect';
+const failed = Effect.fail(new Error("missing"));
+const caught = Effect.try({ try: parse, catch: cause => new ParseError({ cause }) });`,
+    );
+    yield* write(
+      "other.ts",
+      `import { Option } from "effect";
+import { Effect } from "other";
+const unrelated = Effect.fail(new Error());
+const unrelatedTry = Effect.try(() => parse());`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(locations(report), [
+      "failures.ts:3 global-error-in-effect-failure",
+      "failures.ts:5 global-error-in-effect-failure",
+      "failures.ts:6 effect-try-without-catch",
+      "failures.ts:7 effect-try-without-catch",
+      "namespace.tsx:2 global-error-in-effect-failure",
+    ]);
+  }),
+);
+
+check(
   "a syntax error is incomplete without losing findings from other files",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();

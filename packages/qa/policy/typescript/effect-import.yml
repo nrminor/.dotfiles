@@ -1,0 +1,18 @@
+id: effect-import
+language: TypeScript
+severity: hint
+message: Effect API imported.
+rule:
+  kind: import_statement
+  not:
+    regex: '^import\s+type\b'
+  any:
+    - all:
+        - has: { field: source, regex: '^["'']effect["'']$' }
+        - has: { kind: import_specifier, regex: ^Effect$, stopBy: end }
+    - all:
+        - has: { field: source, regex: '^["'']effect/Effect["'']$' }
+        - has:
+            kind: namespace_import
+            stopBy: end
+            has: { regex: ^Effect$ }

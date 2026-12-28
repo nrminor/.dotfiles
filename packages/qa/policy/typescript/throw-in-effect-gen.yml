@@ -12,35 +12,21 @@ utils:
         kind: catch_clause
 rule:
   kind: throw_statement
-  all:
-    - inside:
-        kind: generator_function
-        stopBy:
-          any:
-            - matches: caught-body
-            - kind: arrow_function
-            - kind: function_declaration
-            - kind: function_expression
-            - kind: method_definition
-            - kind: generator_function
-            - kind: generator_function_declaration
-        inside:
-          kind: arguments
-          inside:
-            kind: call_expression
-            has:
-              field: function
-              regex: '^Effect\.(gen|fn|fnUntraced)(\(.*\))?$'
-    - inside:
-        kind: program
-        stopBy: end
+  inside:
+    kind: generator_function
+    stopBy:
+      any:
+        - matches: caught-body
+        - kind: arrow_function
+        - kind: function_declaration
+        - kind: function_expression
+        - kind: method_definition
+        - kind: generator_function
+        - kind: generator_function_declaration
+    inside:
+      kind: arguments
+      inside:
+        kind: call_expression
         has:
-          kind: import_statement
-          all:
-            - has:
-                field: source
-                regex: ^["']effect["']$
-            - has:
-                kind: import_specifier
-                regex: ^Effect$
-                stopBy: end
+          field: function
+          regex: '^Effect\.(gen|fn|fnUntraced)(\(.*\))?$'

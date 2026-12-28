@@ -1,0 +1,16 @@
+id: effect-try-without-catch
+language: TypeScript
+severity: warning
+message: Map the cause to a tagged error with the { try, catch } overload instead of returning UnknownError.
+rule:
+  kind: call_expression
+  all:
+    - has:
+        field: function
+        regex: '^Effect\.(tryPromise|try)$'
+    - has:
+        field: arguments
+        has:
+          any:
+            - kind: arrow_function
+            - kind: function_expression

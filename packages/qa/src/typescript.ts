@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, Match, Path, Result, Schema, Stream } from "effect";
+import { Array, Effect, FileSystem, Path, Result, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import * as Changes from "./changes.ts";
 import * as Check from "./check.ts";
@@ -10,14 +10,23 @@ const policy = new URL("../policy/typescript", import.meta.url);
 
 const Assertion = Schema.Literals(["no-chained-type-assertions", "no-non-null-assertion"]);
 
-const AdvisoryRule = Schema.Literals([
+const Syntax = Schema.Literals([
   ...Assertion.literals,
   "no-explicit-any",
   "no-manual-tag-comparison",
+]);
+
+const EffectCall = Schema.Literals([
+  "effect-try-without-catch",
+  "global-error-in-effect-failure",
   "throw-in-effect-gen",
 ]);
 
-const Rule = Schema.Literals(["parse-error", ...AdvisoryRule.literals]);
+const advisories = [...Syntax.literals, ...EffectCall.literals] as const;
+
+const Rule = Schema.Literals(["parse-error", "effect-import", ...advisories]);
+
+const isAssertion = Schema.is(Assertion);
 
 const Position = Schema.Struct({ line: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)) });
 
@@ -43,27 +52,30 @@ const scan = Effect.fnUntraced(function* (root: string, rules: string, change: T
   const output = yield* Process.readOutput(command);
   const matches = yield* decodeMatches(output);
 
-  const [diagnostics, errors] = Array.partition(matches, ({ ruleId, message, range }) => {
-    // The asserted expression may start many lines before its final cast or postfix !.
-    const line = (Schema.is(Assertion)(ruleId) ? range.end : range.start).line + 1;
-    const file = change.file;
+  // Imports and parse errors are file-level evidence, even outside the changed lines.
+  const byRule = Array.groupBy(matches, (match) => match.ruleId);
+  const file = change.file;
+  const rulesInScope = byRule["effect-import"] ? advisories : Syntax.literals;
 
-    return Match.value(ruleId).pipe(
-      Match.when("parse-error", () => Result.fail(`${file}:${line}`)),
-      Match.when(Schema.is(AdvisoryRule), (rule) => {
-        const finding = new Check.Finding({ file, line, rule, message });
+  const findings = Array.flatMap(rulesInScope, (rule) =>
+    Array.filterMap(byRule[rule] ?? [], ({ range, message }) => {
+      // The asserted expression may start many lines before its final cast or postfix !.
+      const line = (isAssertion(rule) ? range.end : range.start).line + 1;
 
-        return Result.succeed(finding);
-      }),
-      Match.exhaustive,
-    );
-  });
+      if (!Changes.touches(change, line)) return Result.failVoid;
 
-  // A broken parse can hide a finding even when the error itself is outside the diff.
-  return {
-    findings: Array.filter(diagnostics, (finding) => Changes.touches(change, finding.line)),
-    errors,
-  };
+      const finding = new Check.Finding({ file, line, rule, message });
+
+      return Result.succeed(finding);
+    }),
+  );
+
+  const errors = Array.map(
+    byRule["parse-error"] ?? [],
+    ({ range }) => `${file}:${range.start.line + 1}`,
+  );
+
+  return { findings, errors };
 });
 
 export const review = Effect.fn("qa.reviewTypeScript")(function* (
