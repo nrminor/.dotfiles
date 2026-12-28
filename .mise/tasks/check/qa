@@ -1,0 +1,68 @@
+#!/usr/bin/env nu
+#MISE description="Lint, typecheck and test QA (--setup prepares the pinned strict Effect checker)"
+
+# Keep the template's lint plugins and compiler isolated from Pi and the reviewed project.
+const revision = 'd00f0907d1d89ad366594e2ea2640b2a12d9783d'
+const sha256 = '926b4b6cfb4e5e19d2f7b8c026f213589bb19ebea115fda362c4fb40b4fa82fb'
+
+def prepare [cache: path] {
+  mkdir $cache
+  let work = mktemp --directory --tmpdir-path $cache build.XXXXXX
+  try {
+    let archive = $work | path join template.tar.gz
+    let url = $'https://codeload.github.com/nrminor/strict-effect-typescript-template/tar.gz/($revision)'
+    ^curl --fail --location --silent --show-error --max-time 120 --output $archive $url
+    if (open --raw $archive | hash sha256) != $sha256 {
+      error make {msg: 'Strict Effect template checksum mismatch.'}
+    }
+    ^tar -xzf $archive -C $work
+    let source = $work | path join $'strict-effect-typescript-template-($revision)'
+    do {
+      cd $source
+      ^pnpm --config.pm-on-fail=ignore install --frozen-lockfile --ignore-scripts
+    }
+    mv $source ($cache | path join $revision)
+  } catch {|err|
+    rm --recursive --force $work
+    error make {msg: $err.msg}
+  }
+  rm --recursive --force $work
+}
+
+def lint [template: path] {
+  # Oxlint resolves the template's src/** and test/** overrides relative to the
+  # entry config. Passing the cached config directly silently skips those rules.
+  let config = mktemp --tmpdir-path $env.PWD --suffix .json .qa-oxlint.XXXXXX | path basename
+  try {
+    {extends: [($template | path join .oxlintrc.json)]} | to json | save --force $config
+    ^effect-tsgo --tsrs-lint=0.23.0-ts7.1.0-beta oxlint --config $config --ignore-pattern '**/node_modules/**' --deny-warnings .
+  } catch {|err|
+    rm --force $config
+    error make {msg: $err.msg}
+  }
+  rm --force $config
+}
+
+def main [--setup] {
+  cd ($env.MISE_PROJECT_ROOT | path join packages/qa)
+
+  # Node cannot load the template's TypeScript plugin from a node_modules subtree.
+  let base = $env.XDG_CACHE_HOME? | default ($nu.home-dir | path join .cache)
+  let cache = $base | path join pi-qa
+  let template = $cache | path join $revision
+  if $setup and not ($template | path exists) { prepare $cache }
+  let modules = $template | path join node_modules
+  let bin = $modules | path join .bin
+  if not ($bin | path join effect-tsgo | path exists) {
+    error make {msg: 'Missing strict Effect checker. Run mise run check:qa --setup.'}
+  }
+
+  # Resolve the pinned lint tools here, but typecheck QA against its own dependencies.
+  with-env {NODE_PATH: $modules, PATH: ([$bin] | append $env.PATH)} {
+    ^oxfmt --check --config ($template | path join .oxfmtrc.json) .
+    lint $template
+    ^effect-tsgo tsrs@0.23.0-ts7.1.0-beta --noEmit --project tsconfig.json
+    ^effect-tsgo diagnostics --project tsconfig.json --strict
+  }
+  ^node --run check
+}
