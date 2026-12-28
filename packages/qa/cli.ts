@@ -27,7 +27,9 @@ const qa = Command.make(
   }),
 ).pipe(
   Command.withDescription(
-    "Review changed Rust and TypeScript lines in a jj or Git checkout. Exit 0: clean, 1: advisory findings, 2: incomplete or invalid request.",
+    "Review changed Rust and TypeScript lines in a jj or Git checkout. " +
+      "Look for common mise, just and make checks without running them (mise TOML needs Taplo). " +
+      "Exit 0: no personal findings, 1: advisory findings, 2: incomplete or invalid request.",
   ),
 );
 

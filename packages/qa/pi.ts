@@ -8,7 +8,8 @@ const qa = (pi: ExtensionAPI) => {
   const runtime = ManagedRuntime.make(NodeServices.layer);
   pi.on("session_shutdown", () => runtime.dispose());
   pi.registerCommand("qa", {
-    description: "Review changed Rust and TypeScript lines without model calls",
+    description:
+      "Review Rust and TypeScript changes and list local checks without running tasks or calling models",
     handler: (_args, ctx) => {
       const program = QA.review(ctx.cwd, (root) => {
         if (!ctx.hasUI) return Effect.succeed(false);

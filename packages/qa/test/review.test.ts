@@ -893,6 +893,71 @@ check(
 );
 
 check(
+  "root recipes are candidates, not instructions to evaluate includes, variables or commands",
+  Effect.gen(function* () {
+    const { root, write, join, fs } = yield* checkout();
+    yield* write(
+      "Makefile",
+      `marker := $(shell touch ran)
+include never-loaded.mk
+.PHONY: verify
+test := not-a-target
+define example
+define inner
+verify:
+endef
+ci:
+endef
+check: lint
+\ttouch ran
+lint::
+\t@echo test:
+`,
+    );
+    yield* write(
+      "justfile",
+      `import "never-loaded.just"
+verify := \`touch ran\`
+example := '''
+typecheck:
+'''
+# test:
+@check: lint
+    touch ran
+lint:
+    echo ci:
+test required:
+    touch ran
+`,
+    );
+
+    const report = yield* QA.review(root);
+    assert.deepEqual(report.repository, [
+      { source: "justfile", names: ["check", "lint"] },
+      { source: "Makefile", names: ["check", "lint"] },
+    ]);
+    assert.deepEqual(findings(report), []);
+    const ran = yield* fs.exists(join(root, "ran"));
+    assert.equal(ran, false);
+  }),
+);
+
+check(
+  "an oversized task file does not suppress other candidates or count as a finding",
+  Effect.gen(function* () {
+    const { root, write } = yield* checkout();
+    yield* write("GNUmakefile", "check:\n#" + "x".repeat(1024 * 1024));
+    yield* write(".justfile", "verify:\n    exit 0\n");
+
+    const result = yield* runCli(root);
+    assert.equal(result.code, 2, result.stderr);
+    assert.match(result.stdout, /Task discovery \(GNUmakefile\): Failed · .*1 MiB/);
+    assert.match(result.stdout, /Repository task candidates · not run\n  \.justfile: verify\n/);
+    assert.match(result.stdout, /0 advisory findings · incomplete/);
+  }),
+);
+
+check(
   "no applicable lines and unavailable checks are distinct",
   Effect.gen(function* () {
     const { root, write } = yield* checkout();
