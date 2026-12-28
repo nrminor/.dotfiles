@@ -50,9 +50,9 @@ permissions:
   - { action: shell, resource: "dd *", effect: deny }
   - { action: shell, resource: "truncate *", effect: deny }
 
-  # Leave publication to the user.
-  - { action: shell, resource: "jj git push *", effect: deny }
-  - { action: shell, resource: "git push *", effect: deny }
+  # Ask before pushing. Leave package publication to the user.
+  - { action: shell, resource: "jj git push *", effect: ask }
+  - { action: shell, resource: "git push *", effect: ask }
   - { action: shell, resource: "cargo publish *", effect: deny }
   - { action: shell, resource: "npm publish *", effect: deny }
   - { action: shell, resource: "uv publish *", effect: deny }
@@ -99,7 +99,7 @@ correct specific mistakes, and distinguish preferences from factual disagreement
 Inspect existing changes, preserve unrelated work, and back up files before
 large or destructive edits. Prefer Jujutsu (`jj`). Obtain authorization for
 version control mutations, dependency changes, and new documents unless already
-requested. Leave pushes and package publication to the user.
+requested. Leave package publication to the user.
 
 Use native edit and write tools for file changes. Prefer existing mise, just,
 or make recipes. Inspect unfamiliar recipes before running them. For experiments,
