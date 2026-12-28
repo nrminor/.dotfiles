@@ -1,4 +1,4 @@
-import { Array, Effect, FileSystem, HashMap, Option, Path, Record, Schema } from "effect";
+import { Array, Effect, FileSystem, HashMap, Match, Option, Path, Record, Schema } from "effect";
 import { ChildProcess } from "effect/process";
 import * as Changes from "./changes.ts";
 import * as Check from "./check.ts";
@@ -17,17 +17,19 @@ const rule = Schema.Literals(Record.keys(advice));
 
 const isPersonalRule = Schema.is(rule);
 
+const Span = Schema.Struct({
+  file_name: Schema.String,
+  line_start: Schema.Int.check(Schema.isGreaterThan(0)),
+  line_end: Schema.Int.check(Schema.isGreaterThan(0)),
+  is_primary: Schema.Boolean,
+  text: Schema.Array(Schema.Struct({ text: Schema.String })),
+});
+
 const Diagnostic = Schema.Struct({
   code: Schema.NullOr(Schema.Struct({ code: Schema.String })),
   level: Schema.String,
   message: Schema.String,
-  spans: Schema.Array(
-    Schema.Struct({
-      file_name: Schema.String,
-      line_start: Schema.Int,
-      is_primary: Schema.Boolean,
-    }),
-  ),
+  spans: Schema.Array(Span),
 });
 
 const CargoEvent = Schema.Union([
@@ -41,6 +43,23 @@ const decodeEvent = Schema.decodeEffect(Schema.fromJsonString(CargoEvent));
 
 type LocateSource = (filename: string) => Option.Option<RustChange>;
 
+// Clippy spans the whole item for boolean parameters. Approximate the header boundary
+// with the first opening brace outside line comments; don't resurface it on body edits.
+const lastRelevantLine = (code: typeof rule.Type, span: typeof Span.Type) =>
+  Match.value(code).pipe(
+    Match.when("clippy::fn_params_excessive_bools", () =>
+      Array.findFirstIndex(span.text, ({ text }) => text.replace(/\/\/.*/, "").includes("{")).pipe(
+        Option.match({
+          onSome: (index) => span.line_start + index,
+          onNone: () => span.line_end,
+        }),
+      ),
+    ),
+    Match.when("clippy::excessive_nesting", () => span.line_start),
+    Match.when("clippy::unwrap_used", () => span.line_end),
+    Match.exhaustive,
+  );
+
 const findingsFor = (message: typeof Diagnostic.Type, locate: LocateSource) => {
   const code = message.code?.code;
 
@@ -49,20 +68,13 @@ const findingsFor = (message: typeof Diagnostic.Type, locate: LocateSource) => {
   return Array.flatMap(message.spans, (span) => {
     if (!span.is_primary) return [];
 
-    // A diagnostic may span an entire function. Don't flag unrelated body edits.
-    return locate(span.file_name).pipe(
-      Option.filter((change) => Changes.touches(change, span.line_start)),
-      Option.map(
-        (change) =>
-          new Check.Finding({
-            file: change.file,
-            line: span.line_start,
-            rule: code,
-            message: advice[code],
-          }),
-      ),
-      Option.toArray,
-    );
+    return Option.gen(function* () {
+      const change = yield* locate(span.file_name);
+      const end = lastRelevantLine(code, span);
+      const line = yield* Changes.firstEditedLine(change, span.line_start, end);
+
+      return new Check.Finding({ file: change.file, line, rule: code, message: advice[code] });
+    }).pipe(Option.toArray);
   });
 };
 

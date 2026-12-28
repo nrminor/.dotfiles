@@ -31,11 +31,18 @@ export const SourceChange = Schema.TaggedUnion({
 
 export type SourceChange = typeof SourceChange.Type;
 
-export const touches = ({ edits }: SourceChange, line: number) =>
+// Unified diff hunks are in source order. Report a diagnostic once, at its first edited line.
+export const firstEditedLine = ({ edits }: SourceChange, start: number, end: number) =>
   Edits.match(edits, {
-    WholeFile: () => true,
-    Hunks: ({ ranges }) => Array.some(ranges, (range) => range.start <= line && line <= range.end),
+    WholeFile: () => Option.some(start),
+    Hunks: ({ ranges }) =>
+      Array.findFirst(ranges, (range) => range.start <= end && start <= range.end).pipe(
+        Option.map((range) => Math.max(start, range.start)),
+      ),
   });
+
+export const touches = (change: SourceChange, line: number) =>
+  Option.isSome(firstEditedLine(change, line, line));
 
 const sourceChange = (file: string, edits: typeof Edits.Type) =>
   Match.value(file).pipe(

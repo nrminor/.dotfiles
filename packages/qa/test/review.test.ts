@@ -24,6 +24,21 @@ const git = (cwd: string, ...args: ReadonlyArray<string>) =>
     ChildProcess.make("git", ["-c", "core.hooksPath=/dev/null", ...args], { cwd }),
   );
 
+const commitBaseline = Effect.fnUntraced(function* (root: string) {
+  yield* git(root, "add", ".");
+  yield* git(
+    root,
+    "-c",
+    "user.name=Fixture",
+    "-c",
+    "user.email=fixture@example.invalid",
+    "commit",
+    "--no-gpg-sign",
+    "-qm",
+    "baseline",
+  );
+});
+
 const cliUrl = new URL("../cli.ts", import.meta.url);
 
 const runCli = Effect.fnUntraced(function* (cwd: string, ...args: ReadonlyArray<string>) {
@@ -128,18 +143,7 @@ check(
     const { root, write, join } = yield* checkout();
     const existing = "type Existing = any;\n";
     yield* write("src/with space.ts", existing);
-    yield* git(root, "add", ".");
-    yield* git(
-      root,
-      "-c",
-      "user.name=Fixture",
-      "-c",
-      "user.email=fixture@example.invalid",
-      "commit",
-      "--no-gpg-sign",
-      "-qm",
-      "baseline",
-    );
+    yield* commitBaseline(root);
     yield* write("src/with space.ts", `${existing}const x = get()!;\n`);
     yield* git(root, "add", ".");
     yield* write("src/with space.ts", `${existing}const x = get()!;\ntype New = any;\n`);
@@ -302,6 +306,57 @@ fn ok() { assert_eq!("1".parse::<u8>().unwrap(), 1); }
     );
     const preserved = yield* fs.readFileString(join(root, "clippy.toml"));
     assert.equal(preserved, original);
+  }),
+);
+
+check(
+  "Clippy: point at edited parameters and chained calls, not unchanged signatures or blocks",
+  Effect.gen(function* () {
+    const { root, write } = yield* cargoProject();
+
+    const original = `pub fn configure(
+    _first: bool, // Accept a literal '{'.
+    _second: u8,
+) {}
+
+pub fn read(value: Option<u8>) -> u8 {
+    value
+        .unwrap_or_default()
+}
+
+pub fn existing(a: bool, b: bool) {
+    if a {
+        if b {
+            if a && b {
+                let _flag: bool = true;
+            }
+        }
+    }
+}
+`;
+
+    yield* write("src/lib.rs", original);
+    yield* commitBaseline(root);
+    yield* write(
+      "src/lib.rs",
+      original
+        .replace("_second: u8", "_second: bool")
+        .replace("unwrap_or_default()", "unwrap()")
+        .replace("bool = true", "bool = false"),
+    );
+
+    const report = yield* QA.review(root, () => Effect.succeed(true));
+    assert.deepEqual(
+      pipe(
+        findings(report),
+        Array.sortWith((finding) => finding.line, Order.Number),
+        Array.map(({ line, rule }) => [line, rule]),
+      ),
+      [
+        [3, "clippy::fn_params_excessive_bools"],
+        [8, "clippy::unwrap_used"],
+      ],
+    );
   }),
 );
 
