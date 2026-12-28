@@ -1,7 +1,13 @@
 local osc52 = require("vim.ui.clipboard.osc52")
 
-if (vim.env.SSH_TTY or "") ~= "" or (vim.env.SSH_CONNECTION or "") ~= "" then
-	-- SSH: + and * share the last local copy; both send to the client's clipboard.
+local use_osc52 = false
+if #vim.api.nvim_list_uis() > 0 and vim.fn.executable("clipcopy") == 1 then
+	local result = vim.system({ "clipcopy", "--provider" }, { text = true }):wait(1000)
+	use_osc52 = result.code == 0 and vim.trim(result.stdout) == "osc52"
+end
+
+if use_osc52 then
+	-- + and * share the last local copy; both send to the client's clipboard.
 	-- p uses this session's cache, never an OSC 52 read. Use terminal paste (⌘V on
 	-- macOS) for text newly copied in another application. Local providers stay native.
 	local cached = { { "" }, "v" }
@@ -15,7 +21,7 @@ if (vim.env.SSH_TTY or "") ~= "" or (vim.env.SSH_CONNECTION or "") ~= "" then
 	end
 
 	vim.g.clipboard = {
-		name = "OSC 52 (SSH, copy-only)",
+		name = "OSC 52 (copy-only)",
 		copy = { ["+"] = copy, ["*"] = copy },
 		paste = { ["+"] = paste, ["*"] = paste },
 		cache_enabled = 0,
@@ -57,7 +63,8 @@ local options = {
 	undofile = true,
 	termguicolors = true,
 	signcolumn = "yes",
-	clipboard = "unnamed,unnamedplus",
+	-- With OSC 52, writing both registers would send each yank twice.
+	clipboard = use_osc52 and "unnamedplus" or "unnamed,unnamedplus",
 	cursorline = true,
 	scrolloff = 10,
 	timeoutlen = 400,
