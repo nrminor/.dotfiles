@@ -44,7 +44,16 @@ test("only the submitting Rex TUI opens once and queues to the origin, leaving t
 test("Code Mode forwards the completed review among other tool calls", () =>
   checkHandoff({ toolCalls: [{ tool: "shell", status: "completed" }, review], truncated: false }))
 
-function checkHandoff(metadata: object) {
+const annotation = { rexAnnotation: JSON.stringify({ reply: "pick" }) }
+const pick = { tool: "rex_annotate", status: "completed", metadata: annotation }
+
+test("direct annotation opens only in the submitting terminal without sending feedback", () =>
+  checkHandoff(annotation, "annotation"))
+
+test("Code Mode forwards a single completed annotation", () =>
+  checkHandoff({ toolCalls: [pick] }, "annotation"))
+
+function checkHandoff(metadata: object, kind: "review" | "annotation" = "review") {
   return Effect.runPromise(Effect.scoped(Effect.gen(function* () {
     const events = new EventEmitter()
     const keyInput = new EventEmitter()
@@ -52,6 +61,7 @@ function checkHandoff(metadata: object) {
     const done = yield* Deferred.make<string>()
     const delivered = yield* Deferred.make<unknown>()
     let route = "first"
+    let parentID: string | undefined
     const launches: unknown[] = []
     const ctx = {
       renderer: { keyInput, currentFocusedEditor: editor },
@@ -60,7 +70,7 @@ function checkHandoff(metadata: object) {
           events.on(name, handler)
           return () => events.off(name, handler)
         },
-        session: { get: () => ({}) },
+        session: { get: () => ({ parentID }) },
       },
       location: { directory: "/test" },
       ui: { router: { current: () => ({ type: "session", sessionID: route }) } },
@@ -69,7 +79,9 @@ function checkHandoff(metadata: object) {
     const stop = listenForReviews(ctx, "block:test", yield* Effect.scope, input => {
       launches.push(input)
       return Deferred.await(done)
-    })
+    }, (input, block, cwd) => Effect.sync(() => {
+      launches.push({ input, block, cwd })
+    }))
     const submit = () => events.emit("session.inbox.enqueued", { data: {
       sessionID: "first", item: { type: "user", payload: { text: "implement this" } },
     } })
@@ -80,16 +92,47 @@ function checkHandoff(metadata: object) {
     request(metadata)
     yield* Effect.yieldNow
     assert.deepEqual(launches, [])
+    keyInput.emit("keypress", { name: "return", shift: true })
+    submit()
+    request(metadata)
+    keyInput.emit("keypress", { name: "return" })
+    submit()
+    submit() // A later remote prompt in the same session revokes the local claim.
+    request(metadata)
+    yield* Effect.yieldNow
+    assert.deepEqual(launches, [])
     keyInput.emit("keypress", { name: "return" })
     submit()
     request({ toolCalls: [{ ...review, tool: "other" }] })
     request({ toolCalls: [{ ...review, status: "failed" }] })
     request({ toolCalls: [review, review] })
+    request({ toolCalls: [pick, review] })
+    request({ ...direct, ...annotation })
+    request({ ...direct, toolCalls: [pick] })
+    request({ rexReview: "{" })
+    request({ rexAnnotation: JSON.stringify({ reply: "unknown" }) })
+    request({ toolCalls: [{ ...pick, metadata: direct }] })
+    request({ toolCalls: [pick, { ...review, metadata: { rexReview: "{" } }] })
+    request({ toolCalls: [{ ...pick, status: "failed" }] })
+    events.emit("session.tool.success", { data: { sessionID: "other", metadata } })
+    parentID = "parent"
+    request(metadata)
+    parentID = undefined
+    route = "other"
+    request(metadata)
+    route = "first"
     yield* Effect.yieldNow
     assert.deepEqual(launches, [])
     request(metadata)
     request(metadata)
     yield* Effect.yieldNow
+    if (kind === "annotation") {
+      assert.deepEqual(launches, [{ input: { reply: "pick" }, block: "block:test", cwd: "/test" }])
+      assert.equal(yield* Deferred.isDone(delivered), false)
+      assert.equal(editor.plainText, "implement this")
+      stop()
+      return
+    }
     assert.deepEqual(launches, [target])
     route = "second"
     editor.plainText = "unsent draft"

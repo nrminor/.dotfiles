@@ -21,6 +21,10 @@ Keep imports at module scope; get approval for exceptions.
 
 As the primary agent, load `review-in-rex` before nontrivial implementation when `rex_review` is available. After verification, request one review of just the completed changes unless the user opts out. Skip trivial edits, read-only tasks, and feedback turns.
 
+Only when I ask to annotate an existing reply, use `rex_annotate` with
+`reply: "latest"` or `reply: "pick"` for an earlier reply. Acknowledge briefly
+and finish the turn. I'll edit and submit the draft; don't poll or reopen it.
+
 Load skills as needed. Tool access and automatic approval do not expand the
 user's authorization. Adapt workflows and disclose material limitations.
 

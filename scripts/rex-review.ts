@@ -51,6 +51,17 @@ const command = (cwd: string, file: string, args: string[], timeout = 15000) => 
   catch: cause => new ReviewError({ message: `${file} ${args[0]} failed`, cause }),
 }).pipe(Effect.map(result => result.stdout))
 
+export const annotationDescription = "Only on explicit request, open an existing assistant reply in Plannotator in the originating Rex TUI. Choose latest or pick from earlier replies. Feedback stays in the user's draft."
+export const Annotation = Schema.Struct({ reply: Schema.Literals(["latest", "pick"]) })
+
+// Plannotator pastes into the originating prompt. No review ticket or follow-up message.
+export const openAnnotation = Effect.fn("Rex.openAnnotation")(function* (request: unknown, block: string, cwd: string) {
+  const { reply } = yield* Schema.decodeUnknownEffect(Annotation)(request)
+  yield* command(cwd, "rex", [
+    "--autostart=false", "do", "-s", block, "-b", block, "annotate_reply", `newest=${reply === "latest"}`,
+  ], 25000)
+})
+
 const snapshot = (cwd: string) => command(cwd, "jj", ["log", "-r", "@", "--no-graph", "-T", "commit_id"]).pipe(
   Effect.map(id => id.trim()), Effect.orElseSucceed(() => undefined),
 )

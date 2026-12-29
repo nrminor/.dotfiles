@@ -1,4 +1,4 @@
-import { reviewDescription, Review } from "../../../../scripts/rex-review.ts"
+import { Annotation, annotationDescription, reviewDescription, Review } from "../../../../scripts/rex-review.ts"
 import { Plugin, Tool } from "@opencode/plugin/effect"
 import { Effect, Fiber, Layer, Option, Schema, Stream } from "effect"
 import { RexSdk } from "rex-sdk"
@@ -161,6 +161,13 @@ export const makePlugin = <Failure>(layer: (server: string) => Layer.Layer<RexSd
 
     yield* ctx.tool.transform((editor) => {
       editor.namespace({ name: "rex", description: instructions })
+      editor.add({
+        name: "rex_annotate", description: annotationDescription, input: Annotation,
+        execute: input => Effect.succeed({
+          metadata: { rexAnnotation: JSON.stringify(input) },
+          content: "Annotation requested. Only the originating Rex TUI can open it. Finish the turn; do not retry.",
+        }),
+      })
       editor.add({
         name: "rex_review", description: reviewDescription, input: Review,
         execute: input => Effect.succeed({

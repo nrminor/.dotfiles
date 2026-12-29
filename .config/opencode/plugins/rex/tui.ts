@@ -1,7 +1,8 @@
 import * as NodeFileSystem from "@effect/platform-node/NodeFileSystem"
-import { openReview, Review } from "../../../../scripts/rex-review.ts"
+import { Annotation, openAnnotation, openReview, Review } from "../../../../scripts/rex-review.ts"
 import type { Plugin } from "@opencode/plugin/tui"
-import { Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Schema, Scope } from "effect"
+import { Array, Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Match, Option, Predicate, Schema, Scope } from "effect"
+import { constVoid } from "effect/Function"
 import { rexSdkLayerFromOptions } from "rex-sdk"
 import { editDraft } from "./draft.ts"
 
@@ -11,20 +12,20 @@ type Editor = NonNullable<Plugin.Context["renderer"]["currentFocusedEditor"]> & 
   readonly extmarks?: { getAll(): readonly unknown[] }
 }
 
-function plainPrompt(ctx: Plugin.Context) {
+const plainPrompt = (ctx: Plugin.Context) => {
   const editor: Editor | null = ctx.renderer.currentFocusedEditor
   if (!editor || editor.extmarks?.getAll().length !== 0) return
   if (!ctx.keymap.commands().some((command) => command.id === "prompt.editor")) return
   return editor
 }
 
-function promptLocation(ctx: Plugin.Context) {
-  const route = ctx.ui.router.current()
-  return route.type === "session" ? route.sessionID : route.type
-}
+const promptLocation = Match.fn((ctx: Plugin.Context) => ctx.ui.router.current()).pipe(
+  Match.when({ type: "session" }, session => session.sessionID),
+  Match.orElse(other => other.type),
+)
 
 // Decide synchronously: returning false from the keymap lets OpenCode handle structured prompts.
-export function promptEdit(ctx: Plugin.Context, block: string) {
+export const promptEdit = (ctx: Plugin.Context, block: string) => {
   const editor = plainPrompt(ctx)
   if (!editor) return
   const location = promptLocation(ctx)
@@ -43,59 +44,143 @@ export function promptEdit(ctx: Plugin.Context, block: string) {
   })
 }
 
-const isCompletedReview = Schema.is(Schema.Struct({
-  tool: Schema.Literal("rex_review"),
+const ReviewMetadata = Schema.Struct({
+  rexReview: Schema.fromJsonString(Review),
+  rexAnnotation: Schema.optionalKey(Schema.Never),
+})
+const AnnotationMetadata = Schema.Struct({
+  rexAnnotation: Schema.fromJsonString(Annotation),
+  rexReview: Schema.optionalKey(Schema.Never),
+})
+const Metadata = Schema.Union([ReviewMetadata, AnnotationMetadata])
+const decodeDirect = Schema.decodeUnknownOption(Metadata)
+
+const ReviewRequest = Schema.TaggedStruct("Review", { input: Review })
+const AnnotationRequest = Schema.TaggedStruct("Annotation", { input: Annotation })
+type Request = typeof ReviewRequest.Type | typeof AnnotationRequest.Type
+
+const toRequest = Match.type<typeof Metadata.Type>().pipe(
+  Match.when({ rexReview: Match.defined }, ({ rexReview }) => ReviewRequest.make({ input: rexReview })),
+  Match.orElse(({ rexAnnotation }) => AnnotationRequest.make({ input: rexAnnotation })),
+)
+
+// Count completed popup calls before parsing their payloads. A malformed second
+// request must not make an ambiguous Code Mode batch look unambiguous.
+const completedPopup = Schema.is(Schema.Struct({
   status: Schema.Literal("completed"),
-  metadata: Schema.Struct({ rexReview: Schema.String }),
+  tool: Schema.Literals(["rex_review", "rex_annotate"]),
+}))
+const decodeSingle = Schema.decodeUnknownOption(Schema.Tuple([Schema.Union([
+  Schema.Struct({ tool: Schema.Literal("rex_review"), metadata: ReviewMetadata }),
+  Schema.Struct({ tool: Schema.Literal("rex_annotate"), metadata: AnnotationMetadata }),
+])]))
+const decodeBatch = Schema.decodeUnknownOption(Schema.Struct({
+  toolCalls: Schema.Array(Schema.Unknown),
+  rexReview: Schema.optionalKey(Schema.Never),
+  rexAnnotation: Schema.optionalKey(Schema.Never),
 }))
 
-// Code Mode reports one success for the whole batch. Never guess between reviews.
-function reviewRequest(metadata?: Record<string, unknown>) {
-  const calls = metadata?.toolCalls
-  if (!Array.isArray(calls)) return metadata?.rexReview
-  const reviews = calls.filter(isCompletedReview)
-  if (reviews.length === 1) return reviews[0].metadata.rexReview
+const reviewMetadata = Match.type<unknown>().pipe(
+  Match.when({ toolCalls: Match.any }, batch => decodeBatch(batch).pipe(
+    Option.map(({ toolCalls }) => Array.filter(toolCalls, completedPopup)),
+    Option.flatMap(decodeSingle),
+    Option.map(([call]) => call.metadata),
+  )),
+  Match.orElse(decodeDirect),
+)
+
+type Submission = { text: string; route: string; at: number }
+type Ownership = { submission: Option.Option<Submission>; origin: Option.Option<string> }
+type Key = { name: string; shift?: boolean }
+
+const currentSubmission = (ctx: Plugin.Context) =>
+  Option.fromNullishOr(ctx.renderer.currentFocusedEditor).pipe(
+    Option.map(editor => editor.plainText.trim()),
+    Option.filter(text => text.length > 0),
+    Option.map(text => ({ text, route: promptLocation(ctx), at: Date.now() })),
+  )
+
+// A remote prompt in the same session revokes the previous local claim.
+const claimPrompt = ({ submission, origin }: Ownership, sessionID: string, text: string): Ownership =>
+  submission.pipe(
+    Option.filter(candidate => Date.now() - candidate.at <= 10000),
+    Option.filter(({ route }) => route === "home" || route === sessionID),
+    Option.filter(candidate => candidate.text === text.trim()),
+    Option.match({
+      onNone: () => ({ submission, origin: Option.filter(origin, id => id !== sessionID) }),
+      onSome: () => ({ submission: Option.none(), origin: Option.some(sessionID) }),
+    }),
+  )
+
+const eligibleRequest = (ctx: Plugin.Context, state: Ownership, sessionID: string, metadata: unknown) =>
+  state.origin.pipe(
+    Option.filter(id => id === sessionID && promptLocation(ctx) === id),
+    Option.flatMap(id => Option.fromNullishOr(ctx.data.session.get(id))),
+    Option.filter(session => Predicate.isNullish(session.parentID)),
+    Option.flatMap(() => reviewMetadata(metadata)),
+    Option.map(toRequest),
+  )
+
+const deliver = (ctx: Plugin.Context, sessionID: string) => (feedback: string | undefined) =>
+  Option.fromNullishOr(feedback).pipe(
+    Option.filter(text => text.length > 0),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: text => Effect.tryPromise(() => ctx.client.session.prompt({ sessionID, text, delivery: "queue" })),
+    }),
+  )
+
+const makeDispatcher = (ctx: Plugin.Context, block: string, scope: Scope.Scope,
+  launch: typeof openReview, annotate: typeof openAnnotation) => {
+  const runAnnotation = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(scope)))
+  const runReview = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(scope)))
+  const report = (error: unknown) => Effect.sync(() => {
+    ctx.ui.toast.show({ message: `Rex: ${error}`, variant: "error" })
+  })
+  return (sessionID: string, cwd: string) => Match.type<Request>().pipe(Match.tagsExhaustive({
+    Annotation: ({ input }) => runAnnotation(
+      annotate(input, block, cwd).pipe(Effect.catch(report)), { onlyIfMissing: true },
+    ),
+    Review: ({ input }) => runReview(
+      launch(input, block, cwd).pipe(Effect.flatMap(deliver(ctx, sessionID)), Effect.catch(report)),
+      { onlyIfMissing: true },
+    ),
+  }))
 }
 
+const directory = (ctx: Plugin.Context, location: Plugin.Context["location"]) =>
+  Option.fromNullishOr(location).pipe(
+    Option.orElse(() => Option.fromNullishOr(ctx.location)),
+    Option.map(current => current.directory),
+    Option.getOrElse(() => ctx.data.location.default().directory),
+  )
+
 // Match a local prompt submission, not merely an open session: iOS shares the server.
-export function listenForReviews(ctx: Plugin.Context, block: string, scope: Scope.Scope, launch = openReview) {
-  const runReview = Effect.runSync(FiberHandle.makeRuntime<never>().pipe(Scope.provide(scope)))
-  let submission: { text: string; route: string; at: number } | undefined
-  let origin: string | undefined
-  function remember(key: { name: string; shift?: boolean }) {
-    if (key.name !== "return" || key.shift) return
-    const text = ctx.renderer.currentFocusedEditor?.plainText.trim()
-    submission = text ? { text, route: promptLocation(ctx), at: Date.now() } : undefined
-  }
+export const listenForReviews = (ctx: Plugin.Context, block: string, scope: Scope.Scope,
+  launch = openReview, annotate = openAnnotation) => {
+  const dispatch = makeDispatcher(ctx, block, scope, launch, annotate)
+  let state: Ownership = { submission: Option.none(), origin: Option.none() }
+  const remember = Match.type<Key>().pipe(
+    Match.when(({ name, shift }) => name === "return" && !shift, () => {
+      state = { ...state, submission: currentSubmission(ctx) }
+    }),
+    Match.orElse(constVoid),
+  )
   ctx.renderer.keyInput.prependListener("keypress", remember)
   const offPrompt = ctx.data.on("session.inbox.enqueued", ({ data }) => {
-    if (data.item.type !== "user") return
-    if (origin === data.sessionID) origin = undefined
-    if (!submission || Date.now() - submission.at > 10000) return
-    if (submission.route !== "home" && submission.route !== data.sessionID) return
-    if (submission.text !== data.item.payload.text.trim()) return
-    origin = data.sessionID
-    submission = undefined
+    state = Match.value(data.item).pipe(
+      Match.when({ type: "user" }, ({ payload }) => claimPrompt(state, data.sessionID, payload.text)),
+      Match.orElse(() => state),
+    )
   })
   const offTool = ctx.data.on("session.tool.success", ({ data, location }) => {
-    const sessionID = data.sessionID
-    if (origin !== sessionID || promptLocation(ctx) !== sessionID) return
-    const request = reviewRequest(data.metadata)
-    if (typeof request !== "string") return
-    const session = ctx.data.session.get(sessionID)
-    if (!session || session.parentID) return
-    origin = undefined
-    const cwd = location?.directory ?? ctx.location?.directory ?? ctx.data.location.default().directory
-    const program = Schema.decodeUnknownEffect(Schema.fromJsonString(Review))(request).pipe(
-      Effect.flatMap(input => launch(input, block, cwd)),
-      Effect.tap(text => text
-        ? Effect.tryPromise(() => ctx.client.session.prompt({ sessionID, text, delivery: "queue" }))
-        : Effect.void),
-      Effect.catch(error => Effect.sync(() => {
-        ctx.ui.toast.show({ message: `Rex review: ${error}`, variant: "error" })
-      })),
-    )
-    runReview(program, { onlyIfMissing: true })
+    eligibleRequest(ctx, state, data.sessionID, data.metadata).pipe(Option.match({
+      onNone: constVoid,
+      onSome: request => {
+        state = { ...state, origin: Option.none() }
+        dispatch(data.sessionID, directory(ctx, location))(request)
+      },
+    }))
   })
   return () => {
     ctx.renderer.keyInput.removeListener("keypress", remember)

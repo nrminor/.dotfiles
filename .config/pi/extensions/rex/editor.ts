@@ -2,7 +2,7 @@ import { CustomEditor, type ExtensionAPI } from "@earendil-works/pi-coding-agent
 import { Cause, ConfigProvider, Effect, Exit, FiberHandle, Layer, Scope } from "effect";
 import { rexSdkLayerFromOptions } from "rex-sdk";
 import { Type } from "typebox";
-import { openReview, reviewDescription } from "../../../../scripts/rex-review.ts";
+import { annotationDescription, openAnnotation, openReview, reviewDescription } from "../../../../scripts/rex-review.ts";
 import { editDraft } from "./draft.ts";
 
 // Loaded separately from the agent tools: editing never uses an agent-selected target.
@@ -16,6 +16,16 @@ export default function rexEditor(pi: ExtensionAPI) {
 
   type RunReview = (program: Effect.Effect<void>, options: { onlyIfMissing: true }) => void;
   let runReview: RunReview | undefined;
+  pi.registerTool({
+    name: "rex_annotate", label: "Annotate reply in Rex", description: annotationDescription,
+    parameters: Type.Object({ reply: Type.Union([Type.Literal("latest"), Type.Literal("pick")]) }),
+    async execute(_id, input, signal, _update, ctx) {
+      if (ctx.mode !== "tui" || !session) throw new Error("Annotation requires the Pi terminal UI");
+      await Effect.runPromise(openAnnotation(input, block, ctx.cwd), { signal });
+      return { content: [{ type: "text", text: "Annotation requested. Finish the turn; the user will submit their draft." }], details: {} };
+    },
+  });
+
   const optional = Type.Optional(Type.String());
   pi.registerTool({
     name: "rex_review", label: "Review in Rex", description: reviewDescription,
@@ -41,7 +51,9 @@ export default function rexEditor(pi: ExtensionAPI) {
   pi.on("session_shutdown", () => {
     runReview = undefined;
     // Pi awaits this hook so the layer and private draft are gone before shutdown.
-    if (session) return Effect.runPromise(Scope.close(session, Exit.void));
+    const closing = session;
+    session = undefined;
+    if (closing) return Effect.runPromise(Scope.close(closing, Exit.void));
   });
   pi.on("session_start", (_, ctx) => {
     if (ctx.mode !== "tui") return;
