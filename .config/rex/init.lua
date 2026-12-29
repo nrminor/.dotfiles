@@ -115,6 +115,28 @@ end
 -- Resolve HOME on the terminal host, not the machine loading this config.
 local nu_login = 'exec "$HOME/.local/bin/nu-login" --interactive -c "$1"'
 
+-- Rex starts actions with a minimal PATH. Resolve both CLIs on the host and
+-- return annotations to the originating prompt without submitting it.
+rex.action({
+  name = "annotate_reply",
+  title = "Annotate agent reply",
+  args = { newest = "boolean?" },
+  run = function(ctx, args)
+    assert(ctx.block_id and ctx.session_id, "Annotate from an agent pane")
+    local argv = {
+      "/bin/sh", "-c", 'PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH" exec plannotator-tui "$@"',
+      "rex-annotate", "rex", "last", "--placement", "popup", "--paste",
+      "--block", ctx.block_id, "--session", ctx.session_id,
+    }
+    if args and args.newest then argv[#argv + 1] = "--newest" end
+    local result, err = rex.exec(argv, { timeout = 20 })
+    assert(result, err)
+    assert(result.ok, result.stderr)
+  end,
+})
+rex.bind("cmd+b>cmd+a", "annotate_reply", { newest = true })
+rex.bind("cmd+b>shift+a", "annotate_reply")
+
 -- Keep revision expressions out of both shell and Nushell source.
 local review_args = {
   revisions = "string?", from = "string?", to = "string?", pr = "string?",

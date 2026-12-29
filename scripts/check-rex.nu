@@ -285,12 +285,12 @@ def main [] {
     assert equal $checked.exit_code 0 $checked.stderr
     let config = $checked.stdout | from json
     assert equal $config.diagnostics []
-    assert equal [$config.bindings $config.removals $config.modes] [69 0 2]
-    assert equal ($config.actions | get name | sort) [move_pane open_btop open_opencode open_pi open_scrollback_in_nvim open_tuicr open_yazi resize_pane]
+    assert equal [$config.bindings $config.removals $config.modes] [71 0 2]
+    assert equal ($config.actions | get name | sort) [annotate_reply move_pane open_btop open_opencode open_pi open_scrollback_in_nvim open_tuicr open_yazi resize_pane]
     let scrollback = $config.actions | where name == "open_scrollback_in_nvim" | first
     assert equal $scrollback.args.properties {unwrap: {type: boolean}}
     assert ($scrollback.args.required? | default [] | is-empty)
-    print "PASS real Rex loads Lua: 69 bindings, move and resize modes, eight actions"
+    print "PASS real Rex loads Lua: 71 bindings, move and resize modes, nine actions"
   } else {
     print "SKIP real Rex Lua check: CLI not installed"
   }

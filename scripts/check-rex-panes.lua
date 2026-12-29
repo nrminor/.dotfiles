@@ -41,6 +41,25 @@ rex.session.new_layer = function(layer)
   return {}
 end
 local ctx = { block_id = "first", session_id = "test" }
+local annotator = host .. "/.local/share/mise/shims/plannotator-tui"
+vim.fn.mkdir(vim.fs.dirname(annotator), "p")
+vim.fn.writefile(vim.fn.readfile(launcher), annotator)
+vim.fn.setfperm(annotator, "rwx------")
+local annotation
+rex.exec = function(argv)
+  local result = vim.system(argv, { env = { HOME = host, PATH = "/bin" } }):wait()
+  annotation = vim.fn.split(result.stdout, "\n")
+  return { ok = result.code == 0, stderr = result.stderr }
+end
+for _, key in ipairs({ "cmd+a", "shift+a" }) do
+  local binding = bindings["cmd+b>" .. key]
+  actions[binding.name].run(ctx, binding.args)
+  local expected = { "rex", "last", "--placement", "popup", "--paste", "--block", "first", "--session", "test" }
+  if key == "cmd+a" then expected[#expected + 1] = "--newest" end
+  assert(vim.deep_equal(annotation, expected))
+end
+print("PASS Rex annotates newest or selected replies as drafts in the originating pane")
+
 local function launch(key, args)
   options = nil
   actions[bindings[key].name].run(ctx, args)

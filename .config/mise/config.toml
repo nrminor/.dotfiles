@@ -133,6 +133,7 @@ git-cliff = "latest"
 "github:emilien-jegou/oyui" = "latest"
 "github:jdx/jdix" = "latest"
 "github:nextflow-io/language-server" = { version = "latest", asset_pattern = "language-server-all.jar" }
+"github:plannotator/plannotator-tui" = "latest"
 "github:shenwei356/seqkit" = "latest"
 helix = "latest"
 herdr = "latest"

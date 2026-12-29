@@ -3799,6 +3799,28 @@ checksum = "sha256:20326778651c5c5e5f40a570c2275d1f520419941624386a2b1a111f1dfa4
 url = "https://github.com/nextflow-io/language-server/releases/download/v26.10.2/language-server-all.jar"
 url_api = "https://api.github.com/repos/nextflow-io/language-server/releases/assets/682375212"
 
+[[tools."github:plannotator/plannotator-tui"]]
+version = "0.26.1"
+backend = "github:plannotator/plannotator-tui"
+
+[tools."github:plannotator/plannotator-tui"."platforms.linux-arm64"]
+checksum = "sha256:b457f3230faca13acdfe9c35f6fea6db9f1ff61d7bac18ddf8582f26a48d7537"
+checksum_source = "mise-versions"
+url = "https://github.com/plannotator/plannotator-tui/releases/download/v0.26.1/plannotator-tui-aarch64-unknown-linux-gnu"
+url_api = "https://api.github.com/repos/plannotator/plannotator-tui/releases/assets/959202833"
+
+[tools."github:plannotator/plannotator-tui"."platforms.linux-x64"]
+checksum = "sha256:d23ee787a78ab8a8f54bf62e603a6021ac9ee489ef541dbf6d9c0f7e6418b166"
+checksum_source = "mise-versions"
+url = "https://github.com/plannotator/plannotator-tui/releases/download/v0.26.1/plannotator-tui-x86_64-unknown-linux-gnu"
+url_api = "https://api.github.com/repos/plannotator/plannotator-tui/releases/assets/959202996"
+
+[tools."github:plannotator/plannotator-tui"."platforms.macos-arm64"]
+checksum = "sha256:ff9b1c13a8b3c6c9822e8547276878c9fe911dd2a82cb6501f60f158dc27d019"
+checksum_source = "mise-versions"
+url = "https://github.com/plannotator/plannotator-tui/releases/download/v0.26.1/plannotator-tui-aarch64-apple-darwin"
+url_api = "https://api.github.com/repos/plannotator/plannotator-tui/releases/assets/959202830"
+
 [[tools."github:shenwei356/seqkit"]]
 version = "2.14.0"
 backend = "github:shenwei356/seqkit"
