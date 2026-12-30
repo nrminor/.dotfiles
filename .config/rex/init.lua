@@ -102,12 +102,16 @@ for i = 1, 9 do
   rex.bind("cmd+b>" .. i, "client.tab.goto", { index = i })
 end
 
-local function focused_cwd(ctx)
+local function focused_process(ctx)
   local block_id = focused_block(ctx)
   local process = assert(rex.block.call("com.superlogical.terminal", "process", {
     block_id = block_id,
   }))
-  local cwd = process.foreground and process.foreground.cwd
+  return assert(process.foreground, "No foreground process in the focused terminal")
+end
+
+local function focused_cwd(ctx)
+  local cwd = focused_process(ctx).cwd
   assert(cwd and cwd ~= "", "Focused terminal's working directory is unavailable")
   return cwd
 end
@@ -136,6 +140,41 @@ rex.action({
 })
 rex.bind("cmd+b>cmd+a", "annotate_reply", { newest = true })
 rex.bind("cmd+b>shift+a", "annotate_reply")
+
+-- Resolve the reply against the original agent, not the new layer's shell.
+local view_reply = [=[
+export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH"
+reply=$(mktemp) || exit 1
+trap 'rm -f "$reply"' EXIT
+if ! plannotator-tui last --host "$1" --pid "$2" --newest --print > "$reply" || [ ! -s "$reply" ]; then
+  printf 'No reply found. Press Enter to close.\n' >&2
+  read -r _
+  exit 1
+fi
+nvim -n -i NONE --cmd 'set nomodeline' -c 'setlocal buftype=nofile filetype=markdown nomodified' - < "$reply"
+]=]
+rex.action({
+  name = "open_reply_in_nvim",
+  title = "Open latest agent reply in Neovim",
+  run = function(ctx)
+    local process = focused_process(ctx)
+    local host = (process.argv0 or ""):match("[^/]+$")
+    if host ~= "pi" and host ~= "opencode" then host = process.name end
+    assert(host == "pi" or host == "opencode", "Open a reply from a Pi or OpenCode pane")
+    assert(process.pid and process.cwd and process.cwd ~= "", "Agent PID or working directory unavailable")
+    return assert(rex.session.new_layer({
+      bounds = { 0.05, 0.05, 0.9, 0.9 }, focus = true,
+      layout = rex.layout.block({
+        flavor = "com.superlogical.terminal.shell",
+        options = {
+          cwd = process.cwd, shell = "none",
+          command = { "/bin/sh", "-c", view_reply, "rex-reply", host, tostring(process.pid) },
+        },
+      }),
+    }))
+  end,
+})
+rex.bind("cmd+b>cmd+o", "open_reply_in_nvim")
 
 -- Keep revision expressions out of both shell and Nushell source.
 local review_args = {
@@ -298,5 +337,4 @@ rex.action({
     }))
   end,
 })
-rex.bind("cmd+b>cmd+o", "open_scrollback_in_nvim")
 rex.bind("cmd+o", "open_scrollback_in_nvim")

@@ -34,7 +34,8 @@ vim.fn.mkdir(vim.fs.dirname(launcher), "p")
 vim.fn.writefile({ "#!/bin/sh", [[printf '%s\n' "$@"]] }, launcher)
 vim.fn.setfperm(launcher, "rwx------")
 local options
-rex.block = { call = function() return { foreground = { cwd = host } } end }
+local foreground = { cwd = host }
+rex.block = { call = function() return { foreground = foreground } end }
 rex.layout = { block = function(spec) return spec end }
 rex.session.new_layer = function(layer)
   options = layer.layout.options
@@ -69,6 +70,23 @@ local function launch(key, args)
 end
 local ok, err = pcall(function()
   assert(vim.startswith(launch("cmd+o"), "--interactive\n-c\n^/bin/sh -c "))
+
+  local reply_key = "cmd+b>cmd+o"
+  assert(not pcall(launch, reply_key) and not options)
+  local editor = host .. "/.local/bin/nvim"
+  vim.fn.writefile({ "#!/bin/sh", [[exec "$REAL_NVIM" --headless -u NONE "$@" \]],
+    [[  -c 'lua if vim.bo.buftype == "nofile" and vim.bo.filetype == "markdown" and not vim.bo.modified and not vim.bo.modeline then io.write(table.concat(vim.api.nvim_buf_get_lines(0, 0, -1, false), "\n")) end' -c 'quit!']] }, editor)
+  vim.fn.setfperm(editor, "rwx------")
+  vim.env.REAL_NVIM = vim.v.progpath
+  for _, agent in ipairs({ "pi", "opencode" }) do
+    foreground = { cwd = host, pid = 123, name = agent == "pi" and "node" or agent, argv0 = "/bin/" .. agent }
+    vim.fn.writefile({ "#!/bin/sh",
+      [[test "$*" = 'last --host ]] .. agent .. [[ --pid 123 --newest --print' || exit 1]],
+      [[printf '%s\n' '# Reply' '`$HOME`']] }, annotator)
+    assert(launch(reply_key) == "# Reply\n`$HOME`")
+    assert(options.cwd == host)
+  end
+  print("PASS Rex opens Pi and OpenCode replies as Markdown in Neovim")
 
   local key = "cmd+b>cmd+r"
   for _, args in ipairs({ { from = "A" }, { to = "B" }, { revisions = " " },
